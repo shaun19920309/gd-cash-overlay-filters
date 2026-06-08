@@ -1,0 +1,1328 @@
+
+\documentclass[12pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\graphicspath{{figures/}}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{1.5em}
+\emergencystretch=3em
+\newcommand{\pct}[1]{#1\%}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\pathcode}[1]{\begingroup\scriptsize\url{#1}\endgroup}
+
+\title{\bfseries Continuous Cash-Overlay Filters for a Static Growth--Defensive Risk Sleeve\\
+\large Slow-Tail Compensation, V-Shape Crash Brakes, Walk-Forward Validation, and Max-Cash Combination}
+\author{Zheli Xiong\\
+\normalsize Corresponding author: Zheli Xiong (zlxiong@mail.ustc.edu.cn)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper studies a cash-overlay allocation problem between a static growth--defensive risky sleeve $R$ and an interest-bearing cash sleeve $C$. The risky sleeve is not the output of a growth--defensive timing model. It is defined as a static 50/50 combination of an equal-weight growth/technology ETF basket and an equal-weight defensive income/value ETF basket. The empirical target is the future $R-C$ return, where the cash leg includes the contemporaneous cash rate.
+
+Two continuous filters are developed. The slow-tail compensation filter targets persistent deterioration in risky-sleeve compensation, especially 2022-style regimes in which cash yield rises and risky assets remain unstable. Its selected full-sample specification earns a 19.83\% CAGR from June 28, 2018 to April 30, 2026, versus 16.69\% for 100\% $R$; in calendar 2022 it earns 2.42\% versus -17.12\% for 100\% $R$ and improves maximum drawdown from -23.78\% to -13.55\%. The V-shape crash-brake filter targets fast drawdown episodes. From July 19, 2017 to April 30, 2026, its selected specification earns a 17.32\% CAGR versus 16.62\% for 100\% $R$ and reduces maximum drawdown from -33.59\% to -23.77\%.
+
+The filters are combined using a fixed max-cash rule: the portfolio uses the larger of the two cash weights each day. On the common 2017--2026 window, the selected-weight combination earns a 20.45\% CAGR versus 16.62\% for 100\% $R$ and improves maximum drawdown from -33.59\% to -16.77\%. A stricter version combines each sub-strategy's own walk-forward OOS weights. In the main OOS window, the expanding max-cash combination earns 18.05\% versus 16.09\% for 100\% $R$, with maximum drawdown of -22.05\% versus -33.59\%; the rolling version earns 17.07\% and has the same -22.05\% maximum drawdown. Post-2022, expanding remains positive on both CAGR and drawdown, while rolling lowers drawdown but sacrifices CAGR. The evidence supports modular cash overlays as drawdown-control tools, while leaving multiple-testing-adjusted inference and real-time variable re-screening for future work.
+\end{abstract}
+
+\noindent\textbf{Keywords:} dynamic asset allocation; cash overlay; crash protection; VIX; interest rates; credit stress; walk-forward validation; drawdown control.
+
+\section{Introduction}
+
+This paper asks whether a static growth--defensive risky sleeve should sometimes be replaced by interest-bearing cash. The problem is deliberately narrower than a full asset-allocation model. The risky sleeve $R$ is fixed, transparent, and independent of any dynamic growth--defensive timing rule. The overlay only decides how much of this risky sleeve to hold versus cash.
+
+The research design is modular. A slow-tail filter is built for persistent compensation deterioration. A V-shape filter is built for fast crash risk. The two filters are then combined with a conservative max-cash rule. This design avoids a single broad regime classifier and instead treats different forms of risk as different alarms.
+
+The paper follows an empirical strategy-study structure. It first defines the static risky sleeve and the cash benchmark. It then documents the statistical screening logic, the two policy rules, the parameter grids, full-sample selected results, walk-forward validation, event diagnostics, and the final max-cash combination. Appendix tables preserve the main screening and robustness outputs.
+
+\section{Related Literature}
+
+The study sits between return-predictability research, parametric portfolio policy design, and practical crash-risk management. The predictive-return literature warns that variables with in-sample explanatory power often fail in out-of-sample settings, especially when candidate variables are numerous and labels overlap \cite{goyal2008comprehensive,campbell2008predicting}. This motivates the paper's separation between diagnostic screening and trading evidence: Newey--West regressions, non-overlapping labels, and multi-horizon consistency are used to organize candidate state variables, while walk-forward portfolio tests decide whether a component is useful as a cash overlay.
+
+The policy design is closest in spirit to parametric allocation rules. Brandt, Santa-Clara, and Valkanov \cite{brandt2009parametric} show how portfolio weights can be linked directly to state variables. Instead of estimating an unconstrained mean-variance optimizer, this paper maps economically interpretable state variables into a continuous cash weight. This keeps the action space narrow: the risky sleeve is fixed, and the policy can only reduce or restore exposure to that sleeve. The material cash gate of 30\% is not a predictive threshold. It is an implementation rule that says a computed cash allocation must be large enough to matter before a trade is taken.
+
+The robustness discussion follows the data-snooping literature. Full-sample screening and policy construction are useful for discovering economically coherent mechanisms, but they do not by themselves establish a final anomaly claim. White's Reality Check, Hansen's SPA test, and the Deflated Sharpe Ratio are therefore treated as future confirmation tools rather than as claims already completed in this version \cite{white2000reality,hansen2005superior,bailey2014probability}. This is the same discipline used in Phase 1: first build a transparent empirical mechanism, then test whether it survives increasingly strict validation layers.
+
+\section{Static Risky Sleeve and Cash Return}
+
+Let $G_t$ denote the equal-weight return of the growth/technology basket \{QQQ, XLK, VGT, SPYG, VUG\}. Let $D_t$ denote the equal-weight return of the defensive income/value basket \{SCHD, VYM, VTV, FDVV, COWZ\}. The risky sleeve is
+\begin{equation}
+R^R_t = 0.5G_t + 0.5D_t.
+\end{equation}
+Because each basket contains five ETFs, this is equivalent to a 10-ETF equal-weight risky sleeve. The cash sleeve return $R^C_t$ is constructed from the contemporaneous cash yield. The target excess return for screening is
+\begin{equation}
+R^{R-C}_t = R^R_t - R^C_t.
+\end{equation}
+This construction is intentionally independent of Phase 1. Phase 1 may later allocate within the risky sleeve between growth and defensive assets, but the Phase 2 experiments in this paper do not use Phase 1 scores or Phase 1 weights. Throughout the paper, ``100\% $R$'' means the static 50/50 $G/D$ risky sleeve, not the Phase 1 dynamic policy.
+
+\begin{table}[H]
+\centering
+\caption{Phase 2 Data Coverage and Portfolio Definitions}
+\label{tab:data-coverage}
+\scriptsize
+\begin{tabular}{p{3.3cm}p{5.4cm}p{5.4cm}}
+\toprule
+Object & Definition & Sample or Role\\
+\midrule
+Growth basket $G$ & Equal-weight QQQ, XLK, VGT, SPYG, VUG & Technology and growth equity exposure.\\
+Defensive basket $D$ & Equal-weight SCHD, VYM, VTV, FDVV, COWZ & Dividend, value, quality, and cash-flow tilted equity exposure.\\
+Risky sleeve $R$ & $0.5G+0.5D$ & Static 10-ETF equal-weight risky pool used in every Phase 2 comparison.\\
+Cash sleeve $C$ & Contemporaneous cash/risk-free return & Interest-bearing cash benchmark; cash yield enters both returns and state variables.\\
+Feature panel & 2017-06-28--2026-04-30, 2222 trading days & Shared state panel used by slow-tail and V-shape modules.\\
+Main OOS window & 2018-06-28 requested start, realized from first valid 63-day test block & Walk-forward parameter re-selection.\\
+Post-2022 OOS window & 2022-01-03--2026-04-30 & Stress test for the slow-tail regime and the post-rate-hike environment.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All strategy backtests apply a 10bp one-way transaction cost unless otherwise stated. Turnover is measured as the one-way change in the risky weight, $|w^R_t-w^R_{t-1}|$. The cost convention is applied consistently when selected full-sample weights, walk-forward component weights, and max-cash combined weights are recomputed on a common date window.
+
+\subsection{Raw State Variables}
+
+The state panel is built from observable prices, yields, and spread proxies. ETF returns use adjusted daily close data. Treasury and credit-yield variables enter in percentage-point units before standardization. VIX variables enter either as rolling percentiles or percentage changes, and credit-risk proxies use both cash-bond yield spreads and ETF relative returns. The risky-sleeve variables are rebuilt from the static $R$ definition in this paper, so no Phase 1 score, Phase 1 state, or Phase 1 dynamic weight enters the Phase 2 component panel.
+
+\begin{table}[H]
+\centering
+\caption{Raw State Variables Used in Phase 2 Components}
+\label{tab:raw-state-variables}
+\scriptsize
+\begin{tabular}{p{3.2cm}p{5.5cm}p{5.4cm}}
+\toprule
+Variable & Construction & Component Role\\
+\midrule
+$R^R_t$ & $0.5G_t+0.5D_t$, where $G$ and $D$ are equal-weight ETF baskets. & Risky-sleeve return used in both strategy returns and all $R$-dependent state variables.\\
+$R^C_t$ & Daily interest-bearing cash return from the contemporaneous cash/risk-free series. & Cash benchmark return; $R-C$ is the screening target.\\
+Cash yield & Annualized cash yield, with 21-day change. & Cash compensation level and cash-rising pressure.\\
+10-year Treasury yield & 21-day change in TNX. & Rate headwind in slow-tail; rate relief in V-shape after sign reversal.\\
+10-year minus 3-month curve & TNX minus IRX. & Curve-inversion diagnostic in the main-effect screen.\\
+$R$ drawdown & Cumulative $R$ wealth divided by its running peak minus one. & Drawdown depth and oversold state.\\
+$R$ trailing return & 10-, 21-, 63-, 126-, and 252-day cumulative $R$ return, with the 10-day version used only in V-shape crash-loss interactions. & Risky-sleeve strength, underwater state, and short-horizon crash loss.\\
+$R$ volatility & 63-day realized volatility of $R$, annualized by $\sqrt{252}$. & Low-volatility compensation state.\\
+VIX level & 756-day rolling percentile of VIX. & High/low volatility state and V-shape level core.\\
+VIX changes & 21-day VIX change for slow-tail; 10-day VIX change and 5-day VIX relief for V-shape. & Volatility spike and volatility relief.\\
+HYG--SHY relative return & 21-day HYG return minus 21-day SHY return; 5-day version is used for V-shape credit appetite. & Credit risk-off and credit appetite.\\
+BAA--AAA spread & Moody's BAA yield minus AAA yield, and its 21-day change. & Credit widening and panic interaction.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All continuous states are transformed with expanding standardization:
+\begin{equation}
+z_t(x)=\frac{x_t-\mu^{exp}_t(x)}{\sigma^{exp}_t(x)}.
+\end{equation}
+For slow-tail components, the expanding window uses a 252-trading-day warmup before a standardized value is used. V-shape primitives use the same expanding-standardization idea, with the candidate score layer standardized again before the deployable brake score is formed. This second standardization puts VIX-level, VIX-spike, rate-panic, and credit-panic columns on a comparable scale after interaction products are constructed.
+
+\section{Statistical Screening and Validation Design}
+
+Directional intensities use smooth transformations such as $softplus(x)=\log(1+\exp(x))$. The retained filters do not use binary feature truncation. The only hard trading gate is economic materiality: a cash move is implemented only when the continuously computed raw cash weight exceeds 30\%.
+
+Candidate variables are screened against future $R-C$ returns at 21, 63, and 126 trading-day horizons. Because labels overlap, the primary regression diagnostic is the OLS coefficient with Newey--West/HAC standard errors. The screen also reports non-overlapping 63-day regressions, multi-horizon consistency, economic sign, and coverage. These tests are used to organize candidate components. Trading evidence is evaluated separately through full-sample grid selection and walk-forward parameter re-selection.
+
+For each strategy, the full-sample grid is a descriptive fitted result. In OOS tests, each 63-trading-day test block re-selects the complete parameter vector using either all prior data (expanding) or the most recent 756 trading days (rolling). Thus, OOS return series are not fixed-parameter backtests. Appendix Tables~\ref{tab:oos-complete} and~\ref{tab:wf-selection} report the complete OOS return matrix and the block-level parameter-selection diagnostics.
+
+\section{Baseline Annual Diagnostics}
+
+Before evaluating timing rules, it is important to separate three facts. First, the static risky sleeve has a high unconditional return over the sample, so a cash overlay must preserve most upside participation. Second, cash becomes economically relevant only after rate normalization; it cannot explain the 2020 crash-protection result. Third, the two modules add value in different years: the V-shape module matters most in 2020 and 2025, while the slow-tail module matters most in 2022.
+
+The annual decomposition makes the modular nature of the overlay visible. In Table~\ref{tab:annual-baseline}, the combined policy is not uniformly more aggressive than its components. It matches the V-shape module in 2020, matches the slow-tail module in 2022, and accepts modest opportunity cost in calm years when a component remains partially in cash.
+
+\begin{table}[H]
+\centering
+\caption{Annual Return / Maximum Drawdown by Policy, Selected-Weight Common Window}
+\label{tab:annual-baseline}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Year & 100\% $R$ & 100\% $C$ & Slow-tail & V-shape & Max-cash & Avg. Max-cash Cash\\
+\midrule
+2018 & \pct{-3.02} / \pct{-19.71} & \pct{2.54} / \pct{0.00} & \pct{-3.02} / \pct{-19.71} & \pct{-2.31} / \pct{-16.77} & \pct{-2.31} / \pct{-16.77} & \pct{7.68}\\
+2019 & \pct{32.90} / \pct{-8.03} & \pct{2.55} / \pct{0.00} & \pct{32.90} / \pct{-8.03} & \pct{32.39} / \pct{-8.03} & \pct{32.39} / \pct{-8.03} & \pct{0.57}\\
+2020 & \pct{23.82} / \pct{-33.59} & \pct{0.62} / \pct{0.00} & \pct{23.82} / \pct{-33.59} & \pct{44.55} / \pct{-15.11} & \pct{44.55} / \pct{-15.11} & \pct{7.64}\\
+2021 & \pct{31.04} / \pct{-4.92} & \pct{0.00} / \pct{0.00} & \pct{31.04} / \pct{-4.92} & \pct{29.36} / \pct{-4.92} & \pct{29.36} / \pct{-4.92} & \pct{0.84}\\
+2022 & \pct{-17.06} / \pct{-23.78} & \pct{1.29} / \pct{0.00} & \pct{2.41} / \pct{-13.55} & \pct{-17.06} / \pct{-23.77} & \pct{2.41} / \pct{-13.55} & \pct{24.29}\\
+2023 & \pct{28.14} / \pct{-9.73} & \pct{5.13} / \pct{0.00} & \pct{27.26} / \pct{-9.73} & \pct{28.14} / \pct{-9.73} & \pct{27.26} / \pct{-9.73} & \pct{3.01}\\
+2024 & \pct{22.51} / \pct{-8.88} & \pct{5.17} / \pct{0.00} & \pct{22.51} / \pct{-8.88} & \pct{18.60} / \pct{-7.93} & \pct{18.60} / \pct{-7.93} & \pct{3.28}\\
+2025 & \pct{17.31} / \pct{-19.66} & \pct{5.13} / \pct{0.00} & \pct{17.71} / \pct{-19.66} & \pct{15.79} / \pct{-14.64} & \pct{16.18} / \pct{-14.64} & \pct{7.87}\\
+2026 & \pct{8.61} / \pct{-7.95} & \pct{1.03} / \pct{0.00} & \pct{8.61} / \pct{-7.95} & \pct{6.64} / \pct{-7.86} & \pct{6.64} / \pct{-7.86} & \pct{7.61}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+\section{Policy Grids and Selection Objectives}
+
+Both modules select score-construction parameters and position-mapping parameters. The slow-tail grid has 2916 configurations:
+\begin{equation}
+\begin{aligned}
+2916
+&=4\;component\ sets \times 3\;tail\ counts \times 3\;smoothing\ spans\\
+&\quad \times 3\;acceleration\ lookbacks \times 3\;max\ cash
+\times 3\;\tau \times 3\;convexities .
+\end{aligned}
+\end{equation}
+The V-shape grid has 216 configurations:
+\begin{equation}
+216
+=2\;\alpha_{vix} \times 2\;\lambda_{rate} \times 2\;\lambda_{credit}
+\times 3\;max\ cash \times 3\;\tau \times 3\;convexities .
+\end{equation}
+The material threshold is fixed at 30\% in both grids. Entry to cash is immediate for V-shape and economically immediate for slow-tail because the target cash weight is used once it is material. Re-entry to $R$ is smoothed with $\eta_{exit}=0.25$.
+
+The grid objective is deliberately multi-criteria. A pure CAGR sort would choose overly aggressive rules that fail the risk-management purpose of Phase 2. A pure drawdown sort would over-allocate to cash. The selection score ranks configurations by return, drawdown, Calmar, event performance, turnover, and average cash use. The exact weights differ by module because the slow-tail module is a compensation filter and the V-shape module is a crash brake, but both penalize high turnover and unnecessary cash exposure.
+
+\begin{table}[H]
+\centering
+\caption{Parameter Grid Design}
+\label{tab:grid-design}
+\scriptsize
+\begin{tabular}{p{3.2cm}p{5.0cm}p{6.0cm}}
+\toprule
+Module & Grid Parameters & Interpretation\\
+\midrule
+Slow-tail & Component set $\in$ \{compact, low compensation, all-v4, rate path\}; tail count $\in$ \{20,40,63\}; smoothing span $\in$ \{5,10,21\}; acceleration lookback $\in$ \{5,10,21\}; max cash $\in$ \{0.50,0.75,1.00\}; cash $\tau\in$ \{0.75,1.00,1.25\}; convexity $\in$ \{2,3,4\}. & Chooses which historical bad-state analogue set defines weak future $R-C$ compensation and how sharply the estimated deterioration maps into cash.\\
+V-shape & $\alpha_{vix}\in$ \{0.50,0.67\}; $\lambda_{rate}\in$ \{0.25,0.50\}; $\lambda_{credit}\in$ \{0,0.25\}; max cash $\in$ \{0.50,0.75,1.00\}; brake $\tau\in$ \{0.50,0.75,1.00\}; convexity $\in$ \{3,4,5\}. & Chooses the mix of VIX level/spike, rate panic, and credit panic, then maps the crash-brake score into a cash weight.\\
+Max-cash combination & No new fitted parameter. & Uses $w^C_t=\max(w^{C,slow}_t,w^{C,vshape}_t)$; when both modules are evaluated OOS, the combination uses their OOS-selected weights, not full-sample component weights.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{table}[H]
+\centering
+\caption{Selected Full-Sample Results, 10bp Cost}
+\label{tab:selected-full}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+Policy & Window & CAGR & Sharpe & Max DD & Ann. Turnover & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+Slow-tail & 2018-06-28--2026-04-30 & \pct{19.83} & 1.03 & \pct{-33.59} & \pct{97.23} & \pct{3.58} & \pct{16.69} & \pct{-33.59}\\
+V-shape & 2017-07-19--2026-04-30 & \pct{17.32} & 1.07 & \pct{-23.77} & \pct{532.41} & \pct{3.65} & \pct{16.62} & \pct{-33.59}\\
+Max-cash combination & 2017-07-19--2026-04-30 & \pct{20.45} & 1.28 & \pct{-16.77} & \pct{352.95} & \pct{6.85} & \pct{16.62} & \pct{-33.59}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+The selected-weight comparison is best read as a fitted economic map rather than as the main OOS claim. Table~\ref{tab:selected-full} shows the role each module is designed to play before moving to walk-forward tests. The slow-tail filter raises CAGR but leaves the full-sample maximum drawdown unchanged, which indicates that it is not a fast-crash tool. The V-shape filter gives a smaller CAGR gain but materially reduces maximum drawdown. The max-cash combination is the only selected-weight variant that improves both dimensions at the same time, because it inherits slow-tail protection in 2022 and V-shape protection in fast crashes.
+
+
+\section{Slow-Tail Compensation Filter}
+
+\subsection{Policy Construction}
+
+The slow-tail filter targets regimes in which historical analogues suggest weak future $R-C$ compensation. Its construction follows the same logic as the Phase 1 smooth-score section: raw variables are first signed, then converted into smooth continuous intensities, then combined into economically interpretable interactions.
+
+Let $CS_t=BAA_t-AAA_t$ denote the Moody's credit spread. The signed smooth intensities are
+\begin{align}
+CH_t &= softplus(z_t(CashYield_t)),&
+CR_t &= softplus(z_t(\Delta CashYield_{21,t})),\\
+RH_t &= softplus(z_t(\Delta TNX_{21,t})),&
+CI_t &= softplus(-z_t(Curve_{10y-3m,t})),\\
+DD_t &= softplus(-z_t(RDrawdown_t)),&
+HV_t &= softplus(z_t(VIXPct_{756,t})),\\
+LV_t &= softplus(-z_t(VIXPct_{756,t})),&
+VS_t &= softplus(z_t(\Delta VIX_{21,t})),\\
+CRO_t &= softplus(-z_t(HYGSHYRel_{21,t})),&
+CW_t &= softplus(z_t(\Delta CS_{21,t})),\\
+RS_t &= softplus(z_t(RTrailing_{63,t})),&
+RU_t &= softplus(-z_t(RTrailing_{63,t})),\\
+LVOL_t &= softplus(-z_t(RVol_{63,t})).
+\end{align}
+Here $CH$ is high cash yield, $CR$ is rising cash yield, $RH$ is rate headwind, $CI$ is curve inversion, $DD$ is drawdown depth, $HV/LV$ are high/low VIX states, $VS$ is a VIX spike, $CRO$ is credit risk-off, $CW$ is credit widening, $RS/RU$ are risky-sleeve strength and underwater states, and $LVOL$ is low risky-sleeve volatility. The slow-tail trading score uses the component sets in Appendix Table~\ref{tab:slow-component-sets}; $CI$, $HV$, $CW$, and $RTrailing_{126}$ are retained in the screening layer but are not part of the selected all-v4 component set.
+
+For a component set $s$, each raw component $Component_{k,t}$ is standardized again and the bad-state score is the average of those standardized component intensities:
+\begin{equation}
+BadScore_{s,t}=\frac{1}{K_s}\sum_{k=1}^{K_s}z_t(Component_{k,t}).
+\end{equation}
+For each date, the policy estimates the future 63-day $R-C$ mean among historical observations whose bad score was at least as high as today's score, excluding the most recent 63 trading days so that only realized labels are used. If fewer than the grid-selected minimum tail count is available above today's score, the policy uses the highest-score historical observations up to that minimum. The full-sample rule requires at least 504 realized historical observations before an analogue estimate is used.
+
+Let $\widehat{\mu}_{s,n,t}$ be this historical analogue estimate, where $n\in\{20,40,63\}$ is the minimum tail count. The policy smooths it by EWMA with span $m$, computes a recent change over lookback $a$, and computes an acceleration term:
+\begin{align}
+\bar{\mu}_{t} &= EWMA_m(\widehat{\mu}_{s,n,t}),\\
+\Delta\bar{\mu}_{t} &= \bar{\mu}_{t}-\bar{\mu}_{t-a},\\
+Accel_t &= (\bar{\mu}_{t}-\bar{\mu}_{t-a})-(\bar{\mu}_{t-a}-\bar{\mu}_{t-2a}).
+\end{align}
+Cash pressure rises when the analogue mean is low, falling, or deteriorating faster:
+\begin{equation}
+Pressure_t=-z_t(\bar{\mu}_t)-0.5z_t(\Delta\bar{\mu}_t)-0.5z_t(Accel_t).
+\end{equation}
+The raw cash weight is
+\begin{equation}
+CashRaw_t=MaxCash\left[\frac{1}{1+\exp(-Pressure_t/\tau)}\right]^\gamma .
+\end{equation}
+If $CashRaw_t \ge 0.30$, entry into cash is immediate. If $CashRaw_t<0.30$, the strategy smoothly returns toward $R$ with an exit smoothing speed of 0.25.
+
+The selected full-sample configuration is \pathcode{rcstcmr_all_v4_n40_sm21_acc21_cash1.00_tau1.00_pow4.0_mat0.30_re0.25}. The grid contains 2916 configurations over component set, minimum tail count, smoothing span, acceleration lookback, max cash, cash scale, and cash convexity.
+
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Top Configurations by Selection Score}
+\label{tab:slow-top}
+\scriptsize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Set & Tail & Span & Accel & Max Cash & $\tau$ & Power & CAGR & Score\\
+\midrule
+all\_v4 & 40 & 21 & 21 & 1.00 & 1.00 & 4 & \pct{19.83} & 0.935\\
+all\_v4 & 40 & 21 & 21 & 0.75 & 0.75 & 4 & \pct{19.49} & 0.927\\
+all\_v4 & 20 & 21 & 21 & 1.00 & 1.00 & 4 & \pct{19.42} & 0.927\\
+all\_v4 & 20 & 21 & 21 & 1.00 & 0.75 & 4 & \pct{19.76} & 0.923\\
+all\_v4 & 40 & 21 & 21 & 1.00 & 1.25 & 4 & \pct{19.19} & 0.922\\
+all\_v4 & 40 & 21 & 21 & 0.75 & 1.00 & 3 & \pct{19.24} & 0.921\\
+all\_v4 & 40 & 21 & 21 & 1.00 & 0.75 & 4 & \pct{19.72} & 0.921\\
+all\_v4 & 20 & 21 & 21 & 0.75 & 0.75 & 4 & \pct{19.18} & 0.920\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The selected slow-tail structure is not an isolated single parameter point. The leading configurations cluster around the all-v4 component set, a 21-day smoothing span, and a 21-day acceleration lookback (Table~\ref{tab:slow-top}). The strongest variants differ mainly in tail count, maximum cash, and cash convexity, while preserving the same broad economic structure. The implication is that slow-tail performance is driven more by the chosen state definition than by a fragile one-off cash-mapping parameter.
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Standalone Walk-Forward Validation}
+\label{tab:slow-oos-main}
+\scriptsize
+\begin{tabular}{llrrrrrr}
+\toprule
+Filter & Mode & CAGR & Max DD & Ann. Turnover & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+Slow-tail & Expanding & \pct{18.81} & \pct{-33.59} & \pct{179.87} & \pct{6.16} & \pct{16.69} & \pct{-33.59}\\
+Slow-tail & Rolling & \pct{18.36} & \pct{-33.59} & \pct{224.37} & \pct{7.49} & \pct{16.69} & \pct{-33.59}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first direct walk-forward check supports the slow-tail mechanism but also exposes its boundary. In Table~\ref{tab:slow-oos-main}, expanding and rolling validation both improve CAGR relative to 100\% $R$, yet neither improves the full-window maximum drawdown because the worst drawdown in the main window is a fast crash. This is exactly the boundary of the module: it is a compensation filter for persistent weak $R-C$ regimes, not a crash brake.
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Post-2022 Walk-Forward Validation}
+\label{tab:slow-post}
+\scriptsize
+\begin{tabular}{llrrrrrr}
+\toprule
+Filter & Mode & CAGR & Max DD & Ann. Turnover & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+Slow-tail & Expanding & \pct{16.22} & \pct{-19.66} & \pct{337.84} & \pct{12.06} & \pct{12.47} & \pct{-23.78}\\
+Slow-tail & Rolling & \pct{15.42} & \pct{-19.66} & \pct{390.92} & \pct{13.11} & \pct{12.47} & \pct{-23.78}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For slow-tail, the post-2022 test is the more relevant stress window. Both expanding and rolling validation improve CAGR and reduce maximum drawdown relative to 100\% $R$ in this period (Table~\ref{tab:slow-post}). Average cash exposure rises from the main OOS window because the post-2022 period contains the high-rate, low-compensation environment that the filter is meant to detect. The result supports using slow-tail as a regime-persistence filter, but not as a stand-alone answer to V-shaped crashes.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{slow_tail_equity_curves.png}
+\caption{Slow-Tail Selected Full-Sample Equity Curves}
+\label{fig:slow-tail-equity}
+\end{figure}
+
+The equity curve gives the same interpretation as the parameter and OOS tables. The slow-tail rule improves long-run wealth mainly by avoiding the weak-compensation 2022 regime, but the full-sample maximum drawdown remains tied to fast crash dynamics (Figure~\ref{fig:slow-tail-equity}). The module is therefore a slow-regime cash filter, not a complete drawdown solution.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{slow_tail_oos_equity_curves.png}
+\caption{Slow-Tail Walk-Forward Equity Curves}
+\label{fig:slow-tail-oos}
+\end{figure}
+
+The OOS equity paths emphasize timing rather than only terminal wealth. The expanding and rolling slow-tail paths do not defend every drawdown; their value appears when compensation deterioration is persistent enough to be recognized by the historical analogue rule (Figure~\ref{fig:slow-tail-oos}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{slow_tail_post2022_oos_equity_curves.png}
+\caption{Slow-Tail Post-2022 OOS Equity Curves}
+\label{fig:slow-tail-post-oos}
+\end{figure}
+
+The post-2022 window is the cleaner visual test for slow-tail. Both expanding and rolling versions hold more cash during weak $R-C$ compensation episodes, and the drawdown path improves relative to 100\% $R$ (Figure~\ref{fig:slow-tail-post-oos}). This is a stronger visual test for slow-tail than the full main-window figure.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{slow_tail_cash_weight.png}
+\caption{Slow-Tail Selected Cash-Weight Path}
+\label{fig:slow-tail-cash}
+\end{figure}
+
+The selected slow-tail policy is sparse rather than constantly defensive. Cash exposure clusters in slow compensation-deterioration regimes (Figure~\ref{fig:slow-tail-cash}). Entry occurs once the continuous raw cash weight becomes economically material, and the return toward $R$ is gradual because the exit leg is smoothed.
+
+
+
+\section{V-Shape Crash-Brake Filter}
+
+\subsection{Policy Construction}
+
+The V-shape filter is designed for fast drawdown events. Unlike slow-tail, it does not estimate a historical analogue mean. It builds a crash-brake score directly from signed market-stress primitives and interaction terms. The signed primitives are
+\begin{align}
+VL_t &= z_t(VIXPct_{756,t}),&
+VS10_t &= z_t(\Delta VIX_{10,t}),\\
+RR_t &= z_t(-\Delta TNX_{21,t}),&
+RL10_t &= z_t(-RTrailing_{10,t}),\\
+CW_t &= z_t(\Delta CS_{21,t}),&
+CRO_t &= z_t(-HYGSHYRel_{21,t}),\\
+DD_t &= z_t(-RDrawdown_t),&
+VR5_t &= z_t(-\Delta VIX_{5,t}),\\
+CA5_t &= z_t(HYGTrailing_{5,t}-SHYTrailing_{5,t}).
+\end{align}
+Here $RR$ is a rate-relief shock, $RL10$ is a 10-day risky-sleeve loss, $CRO$ is credit risk-off, $DD$ is drawdown depth, $VR5$ is VIX relief, and $CA5$ is credit appetite. Candidate products are standardized again before entering the deployable score:
+\begin{align}
+BrakeVIXLevel_t &= z_t(VL_t),\\
+BrakeVIXSpike_t &= z_t(VS10_t),\\
+RatePanic_t &= 0.5z_t(RR_tRL10_tVL_t)+0.5z_t(RR_tCRO_t),\\
+CreditPanic_t &= z_t(VS10_tCW_t),\\
+ReentryOversold_t &= z_t(DD_tVL_t),\\
+ReentryRelief_t &= \frac{1}{4}\{z_t(VR5_tCA5_t)+z_t(DD_tVR5_t)\\
+&\quad +z_t(VL_tVR5_tCA5_t)+z_t(DD_tVR5_tCA5_t)\}.
+\end{align}
+The brake score combines a VIX level/spike core with rate-panic and credit-panic interaction terms:
+\begin{align}
+BrakeScore_t &= VIXCore_t+\lambda_r RatePanic_t+\lambda_c CreditPanic_t,\\
+VIXCore_t &= \alpha_{vix}BrakeVIXLevel_t+(1-\alpha_{vix})BrakeVIXSpike_t.
+\end{align}
+The diagnostic re-entry score is
+\begin{equation}
+ReentryScore_t=0.8ReentryRelief_t+0.2ReentryOversold_t,
+\end{equation}
+but it is not used as a separate hard trading gate in the final material policy. It is retained to diagnose whether stress is being replaced by rebound conditions. The brake score is expanding-standardized and mapped into a continuous raw cash weight:
+\begin{equation}
+CashRaw_t=MaxCash\left[\frac{1}{1+\exp(-BrakeZ_t/\tau)}\right]^\gamma.
+\end{equation}
+As in the slow-tail policy, cash is activated only when $CashRaw_t\ge 0.30$. Entry into cash is immediate, while exit back to the risky sleeve is smoothed.
+
+The selected full-sample configuration is \pathcode{brake_av0.50_lr0.25_lc0.25_cash0.75_tau1.00_pow5.0_mat0.30_ee1.00_ex0.25}. The grid contains 216 configurations over VIX mix, rate-panic weight, credit-panic weight, max cash, brake scale, and cash convexity.
+
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Top Configurations by Selection Score}
+\label{tab:v-top}
+\scriptsize
+\begin{tabular}{rrrrrrrr}
+\toprule
+$\alpha_{vix}$ & $\lambda_r$ & $\lambda_c$ & Max Cash & $\tau$ & Power & CAGR & Score\\
+\midrule
+0.50 & 0.25 & 0.25 & 0.75 & 1.00 & 5 & \pct{17.32} & 0.769\\
+0.50 & 0.50 & 0.25 & 1.00 & 1.00 & 5 & \pct{17.07} & 0.763\\
+0.50 & 0.50 & 0.25 & 0.75 & 1.00 & 5 & \pct{17.44} & 0.758\\
+0.67 & 0.25 & 0.25 & 0.75 & 1.00 & 5 & \pct{17.64} & 0.756\\
+0.50 & 0.25 & 0.25 & 0.50 & 1.00 & 4 & \pct{17.67} & 0.754\\
+0.50 & 0.25 & 0.25 & 0.50 & 0.75 & 5 & \pct{17.29} & 0.752\\
+0.67 & 0.50 & 0.25 & 0.75 & 1.00 & 5 & \pct{17.57} & 0.744\\
+0.50 & 0.25 & 0.25 & 0.50 & 1.00 & 3 & \pct{17.27} & 0.743\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The selected V-shape rules have a clear crash-brake shape. In Table~\ref{tab:v-top}, the leading configurations prefer a balanced VIX level/spike core and modest rate/credit panic weights. They also favor high cash convexity, which means cash exposure is not increased linearly for ordinary stress. Instead, the rule waits for an extreme brake score before allocating substantial cash. This is consistent with the intended use case: the module should be quiet most of the time and aggressive only when crash-like conditions appear.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Event Diagnostics}
+\label{tab:v-events}
+\scriptsize
+\begin{tabular}{lrrrrrr}
+\toprule
+Event & Strategy Ret. & 100\% $R$ Ret. & Excess & Avg. Cash & Max Cash & Days\\
+\midrule
+COVID crash & \pct{-14.66} & \pct{-33.17} & \pct{18.50} & \pct{58.64} & \pct{74.88} & 24\\
+April 2025 crash & \pct{-10.17} & \pct{-14.40} & \pct{4.23} & \pct{19.33} & \pct{74.32} & 11\\
+Slow 2022 window & \pct{-12.43} & \pct{-12.43} & \pct{0.00} & \pct{0.00} & \pct{0.00} & 22\\
+COVID recovery & \pct{19.75} & \pct{27.21} & \pct{-7.46} & \pct{12.50} & \pct{67.54} & 28\\
+April 2025 recovery & \pct{5.49} & \pct{9.90} & \pct{-4.41} & \pct{41.91} & \pct{74.54} & 16\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Event behavior gives the clearest description of the V-shape module. During the COVID crash, the strategy cuts the drawdown-period loss from -33.17\% to -14.66\%, with average cash exposure of 58.64\% (Table~\ref{tab:v-events}). During the April 2025 crash, it also reduces loss, though less dramatically, because the event is shorter and the rebound is fast. The negative recovery rows are the price of this protection: once the rule holds cash during a V-shaped rebound, it can lag the risky sleeve. The zero cash exposure in the slow 2022 window confirms that this module does not solve the 2022-style problem.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Standalone Walk-Forward Validation}
+\label{tab:v-oos-main}
+\scriptsize
+\begin{tabular}{llrrrrrr}
+\toprule
+Filter & Mode & CAGR & Max DD & Ann. Turnover & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+V-shape & Expanding & \pct{15.59} & \pct{-25.98} & \pct{513.18} & \pct{3.92} & \pct{16.09} & \pct{-33.59}\\
+V-shape & Rolling & \pct{14.88} & \pct{-26.37} & \pct{585.82} & \pct{4.65} & \pct{16.09} & \pct{-33.59}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The standalone OOS evidence should therefore be read through a drawdown lens, not as an alpha table. Table~\ref{tab:v-oos-main} shows that both expanding and rolling versions reduce maximum drawdown by roughly seven percentage points relative to 100\% $R$, but both trail the risky sleeve on CAGR. That trade-off is acceptable only if the module is combined with a separate return-preserving or slow-tail component, which is exactly why the max-cash combination is tested later.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Post-2022 Walk-Forward Validation}
+\label{tab:v-post}
+\scriptsize
+\begin{tabular}{llrrrrrr}
+\toprule
+Filter & Mode & CAGR & Max DD & Ann. Turnover & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+V-shape & Expanding & \pct{10.32} & \pct{-25.97} & \pct{521.66} & \pct{3.15} & \pct{12.47} & \pct{-23.78}\\
+V-shape & Rolling & \pct{8.35} & \pct{-26.36} & \pct{661.05} & \pct{4.67} & \pct{12.47} & \pct{-23.78}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The post-2022 V-shape result is intentionally weaker. The period contains more slow deterioration than sudden crash onset, so the V-shape brake tends either to stay inactive or to enter too late relative to a slow drawdown (Table~\ref{tab:v-post}). This is not a failure of the module's stated purpose; it is evidence that the module should not be used as the only cash filter.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{vshape_main_equity_curves.png}
+\caption{V-Shape Selected Full-Sample Equity Curves}
+\label{fig:v-main}
+\end{figure}
+
+The V-shape module's main trade-off is visible in the selected full-sample path. The strategy lowers fast-crash drawdowns with low average cash exposure, but it can lag during very fast recoveries because cash must be released after stress has already started to normalize (Figure~\ref{fig:v-main}). This explains why the module is evaluated as a crash brake rather than as a standalone return enhancer.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{vshape_oos_equity_curves.png}
+\caption{V-Shape Walk-Forward Equity Curves}
+\label{fig:v-oos}
+\end{figure}
+
+The OOS paths reinforce the same trade-off. The V-shape strategies reduce drawdown relative to the risky sleeve, but they do not consistently outperform on terminal wealth (Figure~\ref{fig:v-oos}). This is why the paper later combines V-shape with slow-tail rather than presenting it as a complete cash-allocation policy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{vshape_post2022_equity_curves.png}
+\caption{V-Shape Post-2022 OOS Equity Curves}
+\label{fig:v-post-oos}
+\end{figure}
+
+The post-2022 path confirms the limits of the crash-brake design. The window is dominated by slow compensation deterioration rather than one clean V-shaped crash, so the V-shape module is less effective than slow-tail (Figure~\ref{fig:v-post-oos}). This visual result is consistent with the event diagnostics in Table~\ref{tab:v-events}.
+
+
+
+\section{Max-Cash Combination}
+
+The two filters are combined by a fixed conservative rule:
+\begin{equation}
+w^C_t=\max(w^{C,slow}_t,w^{C,vshape}_t),\qquad w^R_t=1-w^C_t.
+\end{equation}
+This rule does not select between models. It treats the two filters as independent risk alarms. If either module demands a larger cash allocation, the final portfolio uses that larger cash weight.
+
+
+\begin{table}[H]
+\centering
+\caption{Max-Cash Selected-Weight Combination, Common Window}
+\label{tab:combo-full}
+\scriptsize
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & CAGR & Max DD & Ann. Turnover & Avg. Cash & Max Cash & Final Wealth\\
+\midrule
+Max-cash & \pct{20.45} & \pct{-16.77} & \pct{352.95} & \pct{6.85} & \pct{91.65} & \pct{510.36}\\
+Slow-tail only & \pct{19.41} & \pct{-33.59} & \pct{86.75} & \pct{3.20} & \pct{91.65} & \pct{473.24}\\
+V-shape only & \pct{17.63} & \pct{-23.77} & \pct{266.20} & \pct{3.65} & \pct{74.88} & \pct{414.79}\\
+100\% $R$ & \pct{16.62} & \pct{-33.59} & \pct{0.00} & \pct{0.00} & \pct{0.00} & \pct{384.62}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The combination is economically different from either component alone. Table~\ref{tab:combo-full} shows that slow-tail has the highest selected-weight CAGR among the individual components but does not reduce the main maximum drawdown. V-shape reduces drawdown but gives up some return. The max-cash rule keeps the stronger defensive action each day, so its maximum drawdown is lower than either component and its CAGR remains above 100\% $R$. This table uses selected full-sample weights; the stricter OOS-weight combination is reported next.
+
+\begin{table}[H]
+\centering
+\caption{Key Event Diagnostics for Max-Cash Combination}
+\label{tab:combo-events}
+\scriptsize
+\begin{tabular}{lrrrrr}
+\toprule
+Event & Policy Ret. & 100\% $R$ Ret. & Policy DD & 100\% $R$ DD & Avg. Cash\\
+\midrule
+COVID crash, 2020-02-19--2020-03-23 & \pct{-14.58} & \pct{-33.17} & \pct{-15.11} & \pct{-33.59} & \pct{58.64}\\
+Calendar 2022 & \pct{2.41} & \pct{-17.06} & \pct{-13.55} & \pct{-23.78} & \pct{24.29}\\
+Slow 2022, 2022-08-25--2022-09-26 & \pct{-4.23} & \pct{-12.43} & \pct{-4.78} & \pct{-13.75} & \pct{72.19}\\
+April 2025 crash, 2025-03-25--2025-04-08 & \pct{-10.10} & \pct{-14.40} & \pct{-10.11} & \pct{-14.41} & \pct{19.33}\\
+April 2025 crash plus recovery & \pct{-4.66} & \pct{-4.20} & \pct{-10.11} & \pct{-14.41} & \pct{31.11}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The event decomposition clarifies why a simple max-cash rule is enough. In Table~\ref{tab:combo-events}, the COVID crash benefit comes almost entirely from the V-shape module, while the 2022 benefit comes from slow-tail. The April 2025 event illustrates a smaller but still meaningful fast-crash improvement. The combined rule does not need to identify the event type in advance; it simply takes the larger cash weight from whichever module is active. This is why the design is a modular defense rather than a single regime classifier.
+
+\begin{table}[H]
+\centering
+\caption{Max-Cash Rule Applied to Sub-Strategy OOS Weights}
+\label{tab:combo-oos}
+\scriptsize
+\begin{tabular}{lllrrrr}
+\toprule
+OOS Window & Mode & Method & CAGR & Max DD & Ann. Turnover & Avg. Cash\\
+\midrule
+main-oos & Expanding & Max-cash & \pct{18.05} & \pct{-22.05} & \pct{460.07} & \pct{10.23}\\
+main-oos & Expanding & 100\% $R$ & \pct{16.09} & \pct{-33.59} & \pct{0.00} & \pct{0.00}\\
+main-oos & Rolling & Max-cash & \pct{17.07} & \pct{-22.05} & \pct{542.31} & \pct{12.28}\\
+main-oos & Rolling & 100\% $R$ & \pct{16.09} & \pct{-33.59} & \pct{0.00} & \pct{0.00}\\
+post2022-oos & Expanding & Max-cash & \pct{14.29} & \pct{-14.75} & \pct{608.53} & \pct{15.11}\\
+post2022-oos & Expanding & 100\% $R$ & \pct{12.47} & \pct{-23.78} & \pct{0.00} & \pct{0.00}\\
+post2022-oos & Rolling & Max-cash & \pct{11.87} & \pct{-16.88} & \pct{740.85} & \pct{17.57}\\
+post2022-oos & Rolling & 100\% $R$ & \pct{12.47} & \pct{-23.78} & \pct{0.00} & \pct{0.00}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The OOS-weight combination is the more conservative comparison. Here the component weights are not the selected full-sample paths; they are generated by each component's own expanding or rolling walk-forward selection (Table~\ref{tab:combo-oos}). The main OOS window improves both CAGR and drawdown for both expanding and rolling versions. In the post-2022 window, expanding remains positive on both metrics, while rolling lowers drawdown but gives up CAGR. This is the same warning seen in the start-date analysis: rolling selection can become over-defensive when the recent training window is dominated by stress.
+
+\begin{table}[H]
+\centering
+\caption{Component Trigger Overlap, 1\% Cash-Weight Threshold}
+\label{tab:overlap}
+\scriptsize
+\begin{tabular}{lrrr}
+\toprule
+Bucket & Days & Sample Share & Avg. Combined Cash\\
+\midrule
+Slow-tail only & 179 & \pct{8.11} & \pct{39.32}\\
+V-shape only & 360 & \pct{16.30} & \pct{22.25}\\
+Both active & 0 & \pct{0.00} & --\\
+Combined active & 539 & \pct{24.41} & \pct{27.92}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Redundancy is low despite the simple combination rule. At a 1\% cash-weight threshold, Table~\ref{tab:overlap} reports no overlap between slow-tail-only and V-shape-only states in the common window. The combined active share of 24.41\% is therefore not produced by two copies of the same signal. The modules fire in different market states, which supports the max-cash combination rule.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{combined_selected_weight_equity_curves.png}
+\caption{Selected-Weight Max-Cash Combination Equity Curves}
+\label{fig:combo-full}
+\end{figure}
+
+The selected-weight equity paths show how the upper-envelope rule works in practice. The combined line is not an average of the two filters; it follows the larger cash demand each day (Figure~\ref{fig:combo-full}). This is why the combined path can keep the slow-tail 2022 benefit and the V-shape fast-crash benefit in the same portfolio.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{combined_oos_equity_curves.png}
+\caption{Main OOS Max-Cash Combination Equity Curves}
+\label{fig:combo-oos}
+\end{figure}
+
+The stricter OOS-weight construction is shown separately. Each component first selects parameters using only past data, and the max-cash rule is then applied to those OOS weights (Figure~\ref{fig:combo-oos}). This checks whether the modular combination survives after removing the selected full-sample component paths.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{combined_post2022_oos_equity_curves.png}
+\caption{Post-2022 OOS Max-Cash Combination Equity Curves}
+\label{fig:combo-post-oos}
+\end{figure}
+
+The post-2022 OOS-weight comparison separates expanding from rolling behavior. The expanding version improves both terminal wealth and drawdown versus 100\% $R$, while the rolling version is more defensive and gives up more return (Figure~\ref{fig:combo-post-oos}). This visual distinction matches the numerical comparison in Table~\ref{tab:combo-oos}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{combined_cash_weights.png}
+\caption{Selected-Weight Component and Max-Cash Allocations}
+\label{fig:combo-cash}
+\end{figure}
+
+The cash-weight path makes the mechanics behind the combined equity curve explicit. The combined cash weight is the upper envelope of the slow-tail and V-shape cash weights (Figure~\ref{fig:combo-cash}). This preserves specialized alarms: slow-tail can dominate during persistent weak compensation, while V-shape can dominate during fast stress events.
+
+\section{Rolling Start-Date Sensitivity}
+
+Phase 1 reports start-date sensitivity because a single OOS start can hide dependence on block boundaries. The same diagnostic is repeated here. For each requested start date, the two component policies reselect the full score and position-parameter vector in each 63-trading-day OOS block. The rolling version uses the most recent 756 trading days as the training window. The max-cash combination is then rebuilt from those two component OOS weight paths.
+
+The rolling result is economically useful but less uniform than the expanding result. Across requested starts from 2018 through 2020, rolling max-cash improves both CAGR and maximum drawdown relative to 100\% $R$. On the 2022-only requested start, it still improves maximum drawdown by 6.89 percentage points but gives up 0.60 percentage points of CAGR. This is consistent with a short training window that becomes more defensive after the 2022 stress regime.
+
+\begin{table}[H]
+\centering
+\caption{Rolling Start-Date Sensitivity: Start-to-End CAGR and Drawdown}
+\label{tab:rolling-start-sens}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Requested Start & Max-Cash CAGR & Sharpe & Max DD & CAGR Diff & MDD Improvement & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+2018-06-28 & \pct{17.07} & 1.07 & \pct{-22.05} & \pct{0.98} & \pct{11.53} & \pct{16.09} & \pct{-33.59}\\
+2018-07-30 & \pct{17.90} & 1.09 & \pct{-22.05} & \pct{1.65} & \pct{11.53} & \pct{16.25} & \pct{-33.59}\\
+2018-08-29 & \pct{17.38} & 1.07 & \pct{-22.05} & \pct{1.46} & \pct{11.53} & \pct{15.92} & \pct{-33.59}\\
+2018-10-29 & \pct{20.18} & 1.20 & \pct{-22.05} & \pct{2.52} & \pct{11.53} & \pct{17.66} & \pct{-33.59}\\
+2019-01-02 & \pct{20.43} & 1.25 & \pct{-22.05} & \pct{1.38} & \pct{11.53} & \pct{19.05} & \pct{-33.59}\\
+2020-01-02 & \pct{19.14} & 1.15 & \pct{-22.05} & \pct{2.15} & \pct{11.53} & \pct{16.99} & \pct{-33.59}\\
+2022-01-03 & \pct{11.87} & 0.88 & \pct{-16.88} & \pct{-0.60} & \pct{6.89} & \pct{12.47} & \pct{-23.78}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+Across requested starts, the rolling version is robust for drawdown control. Table~\ref{tab:rolling-start-sens} shows positive CAGR improvement for every requested start before 2022, but a negative CAGR difference when the requested start is exactly 2022-01-03. This pattern means the rolling window is useful as a recent-regime adapter, but it can become too anchored to the recent stress sample.
+
+\begin{table}[H]
+\centering
+\caption{Rolling Common-Window Sensitivity, 2022-01-03 to 2026-04-30}
+\label{tab:rolling-common-sens}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Requested Start & Max-Cash CAGR & Max DD & 100\% $R$ CAGR & 50/50 $R-C$ CAGR & 100\% $C$ CAGR & CAGR Diff & MDD Improvement\\
+\midrule
+2018-06-28 & \pct{12.61} & \pct{-15.72} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{0.14} & \pct{8.05}\\
+2018-07-30 & \pct{13.89} & \pct{-16.12} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{1.41} & \pct{7.66}\\
+2018-08-29 & \pct{13.97} & \pct{-16.06} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{1.50} & \pct{7.71}\\
+2018-10-29 & \pct{14.84} & \pct{-16.02} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{2.36} & \pct{7.75}\\
+2019-01-02 & \pct{13.36} & \pct{-16.00} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{0.89} & \pct{7.77}\\
+2020-01-02 & \pct{13.36} & \pct{-16.00} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{0.89} & \pct{7.77}\\
+2022-01-03 & \pct{11.87} & \pct{-16.88} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{-0.60} & \pct{6.89}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+Putting all rolling variants on the same post-2022 evaluation window isolates the effect of the requested start from the effect of different calendar samples. The common-window comparison in Table~\ref{tab:rolling-common-sens} is consistent with Table~\ref{tab:rolling-start-sens}: drawdown improvement is stable, but CAGR superiority is not guaranteed for the most defensive rolling specification.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{phase2_rolling_start_date_cagr_bar.png}
+\caption{Rolling Start-Date Sensitivity: Start-to-End CAGR}
+\label{fig:rolling-start-bar}
+\end{figure}
+
+The rolling start-to-end CAGR comparison is visually asymmetric. The rolling max-cash rule beats 100\% $R$ for requested starts before 2022, while the 2022-only start is the weak case (Figure~\ref{fig:rolling-start-bar}). This highlights the same caution as Table~\ref{tab:rolling-start-sens}: rolling selection adapts quickly but may become over-defensive after a stress-heavy training window.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{phase2_rolling_common_window_equity_curves.png}
+\caption{Rolling Start-Date Variants on the Post-2022 Common Window}
+\label{fig:rolling-common-equity}
+\end{figure}
+
+Rebasing all rolling requested-start variants on the same post-2022 window removes sample-length differences. In Figure~\ref{fig:rolling-common-equity}, most variants retain drawdown control, while the 2022-only requested start is the most defensive. The common-window view therefore separates start-date sensitivity from calendar-window sensitivity.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{phase2_rolling_common_window_cagr.png}
+\caption{Rolling Common-Window CAGR Sensitivity}
+\label{fig:rolling-common-cagr}
+\end{figure}
+
+The same common-window rolling test can be summarized in CAGR terms. The opportunity cost of the 2022-only rolling specification is visible in Figure~\ref{fig:rolling-common-cagr}: drawdown improves, but CAGR can fall below 100\% $R$ when the rolling selector becomes too conservative.
+
+\section{Expanding Start-Date Sensitivity}
+
+The expanding version uses all available past data before each OOS block. This is the cleaner validation of a slowly accumulating empirical rule: every later block has a larger training sample, and the choice of requested start mainly changes the early OOS blocks and block alignment. In contrast to rolling selection, expanding max-cash improves both CAGR and maximum drawdown across all requested starts, including the 2022-only start.
+
+This does not remove model-selection risk, because the variable families and policy classes were constructed before the walk-forward exercise. It does show, however, that once the two module classes are fixed, the expanding parameter-selection process is not fragile to reasonable OOS start-date choices.
+
+\begin{table}[H]
+\centering
+\caption{Expanding Start-Date Sensitivity: Start-to-End CAGR and Drawdown}
+\label{tab:expanding-start-sens}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Requested Start & Max-Cash CAGR & Sharpe & Max DD & CAGR Diff & MDD Improvement & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+2018-06-28 & \pct{18.05} & 1.12 & \pct{-22.05} & \pct{1.96} & \pct{11.53} & \pct{16.09} & \pct{-33.59}\\
+2018-07-30 & \pct{18.33} & 1.12 & \pct{-22.05} & \pct{2.08} & \pct{11.53} & \pct{16.25} & \pct{-33.59}\\
+2018-08-29 & \pct{18.20} & 1.11 & \pct{-22.05} & \pct{2.27} & \pct{11.53} & \pct{15.92} & \pct{-33.59}\\
+2018-10-29 & \pct{20.52} & 1.22 & \pct{-22.05} & \pct{2.85} & \pct{11.53} & \pct{17.66} & \pct{-33.59}\\
+2019-01-02 & \pct{21.07} & 1.29 & \pct{-22.05} & \pct{2.02} & \pct{11.53} & \pct{19.05} & \pct{-33.59}\\
+2020-01-02 & \pct{19.87} & 1.19 & \pct{-22.05} & \pct{2.88} & \pct{11.53} & \pct{16.99} & \pct{-33.59}\\
+2022-01-03 & \pct{14.29} & 1.03 & \pct{-14.75} & \pct{1.82} & \pct{9.03} & \pct{12.47} & \pct{-23.78}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+The expanding start-date result is stronger than the rolling counterpart. In Table~\ref{tab:expanding-start-sens}, every requested start improves both CAGR and maximum drawdown relative to 100\% $R$. The 2022-only start is naturally a shorter and easier-to-defend window, but the same direction also holds for starts before the COVID crash, so the result is not only a post-2022 artifact.
+
+\begin{table}[H]
+\centering
+\caption{Expanding Common-Window Sensitivity, 2022-01-03 to 2026-04-30}
+\label{tab:expanding-common-sens}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Requested Start & Max-Cash CAGR & Max DD & 100\% $R$ CAGR & 50/50 $R-C$ CAGR & 100\% $C$ CAGR & CAGR Diff & MDD Improvement\\
+\midrule
+2018-06-28 & \pct{14.26} & \pct{-14.75} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{1.79} & \pct{9.03}\\
+2018-07-30 & \pct{14.62} & \pct{-15.81} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{2.14} & \pct{7.96}\\
+2018-08-29 & \pct{15.37} & \pct{-14.85} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{2.90} & \pct{8.93}\\
+2018-10-29 & \pct{15.38} & \pct{-14.75} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{2.91} & \pct{9.03}\\
+2019-01-02 & \pct{14.37} & \pct{-14.75} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{1.90} & \pct{9.03}\\
+2020-01-02 & \pct{14.37} & \pct{-14.75} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{1.90} & \pct{9.03}\\
+2022-01-03 & \pct{14.29} & \pct{-14.75} & \pct{12.47} & \pct{8.65} & \pct{4.11} & \pct{1.82} & \pct{9.03}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+On the post-2022 common window, expanding selection is less sensitive to the requested start. Table~\ref{tab:expanding-common-sens} reports max-cash CAGR above 100\% $R$ for every requested start, with maximum drawdown improvement near 8--9 percentage points. This is the cleanest validation layer in the current paper because it combines past-only parameter selection with common-window comparison.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{phase2_expanding_start_date_cagr_bar.png}
+\caption{Expanding Start-Date Sensitivity: Start-to-End CAGR}
+\label{fig:expanding-start-bar}
+\end{figure}
+
+The stronger start-date result is also visible graphically. Expanding max-cash outperforms 100\% $R$ across all requested starts, including starts before COVID and the 2022-only start (Figure~\ref{fig:expanding-start-bar}). This is the main visual evidence that the expanding version is less fragile than the rolling version.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{phase2_expanding_common_window_equity_curves.png}
+\caption{Expanding Start-Date Variants on the Post-2022 Common Window}
+\label{fig:expanding-common-equity}
+\end{figure}
+
+On the common post-2022 window, the expanding variants cluster tightly. This pattern in Figure~\ref{fig:expanding-common-equity} implies that the expanding result is not driven by one arbitrary requested start or by a single favorable block boundary.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{phase2_expanding_common_window_cagr.png}
+\caption{Expanding Common-Window CAGR Sensitivity}
+\label{fig:expanding-common-cagr}
+\end{figure}
+
+The common-window CAGR comparison gives the same conclusion in a more compact form. Expanding selection remains positive versus 100\% $R$ across all requested starts in the post-2022 window (Figure~\ref{fig:expanding-common-cagr}). This supports using expanding selection as the cleaner Phase 2 validation baseline.
+
+\section{Economic Interpretation and Limitations}
+
+The slow-tail filter and V-shape filter cover different risk shapes. The slow-tail filter is most useful when the risky sleeve is not sufficiently compensated over cash, as in 2022. The V-shape filter is most useful when fast stress creates a large drawdown risk, as in 2020 and April 2025. Their 1\% active cash-weight overlap is zero in the common window, so the combined rule is not merely duplicating the same signal.
+
+The economic value is mainly drawdown control with selective return improvement. The full-sample max-cash combination improves both CAGR and maximum drawdown. In walk-forward OOS tests, the main-window expanding and rolling combinations also improve both CAGR and maximum drawdown. Post-2022, expanding improves both metrics, while rolling lowers drawdown but sacrifices CAGR, suggesting that rolling selection can over-defend after recent stress regimes.
+
+The main limitation is data mining. Variables, interactions, and policy structures were developed on the available sample. The walk-forward tests re-select parameters from past data, but the current study does not yet perform real-time expanding re-screening of variables and interactions. It also does not yet report White's Reality Check, Hansen's SPA test, block-bootstrap inference, or the Deflated Sharpe Ratio. The evidence should therefore be read as a structured empirical strategy study, not as a final multiple-testing-adjusted anomaly claim.
+
+\section{Conclusion}
+
+This paper rewrites the cash-overlay experiment around a clean empirical object: a static equal-weight growth--defensive risky sleeve versus interest-bearing cash. The slow-tail module improves the 2022-style low-compensation regime, while the V-shape module reduces fast-crash losses in 2020 and 2025. The max-cash combination improves full-sample CAGR from 16.62\% to 20.45\% and improves maximum drawdown from -33.59\% to -16.77\%. In the stricter OOS-weight combination, the main expanding and rolling tests also improve both CAGR and drawdown relative to 100\% $R$.
+
+The results support modular continuous cash overlays as economically meaningful risk-management tools. The next research step is to make variable selection itself real-time, add formal multiple-testing correction, and test the same design on longer or cross-asset histories.
+
+\appendix
+\section{Screening Tables and Robustness Details}
+
+\subsection{Screening Protocol}
+
+The screening layer is diagnostic rather than a direct trading rule. Each candidate main effect or interaction is evaluated against future $R-C$ returns at 21, 63, and 126 trading-day horizons. The 63-day horizon is the main economic horizon because it is long enough to capture a regime response but short enough to be relevant for tactical allocation. Since future labels overlap at daily frequency, ordinary OLS standard errors are not used as the primary inference object. The reported $t$-statistics use Newey--West/HAC standard errors.
+
+For a candidate variable $x_t$, the basic diagnostic regression is
+\begin{equation}
+R^{R-C}_{t,t+h}=\alpha_h+\beta_h x_t+\epsilon_{t,h},\qquad h\in\{21,63,126\}.
+\end{equation}
+The coefficient sign, HAC $t$-value, non-overlapping 63-day coefficient, and multi-horizon direction are all reviewed. Interactions are included only when they have an economic interpretation. For example, a credit-panic term must combine market stress with credit deterioration; a low-compensation term must combine cash attractiveness, risky-sleeve strength, or low-volatility conditions that plausibly indicate limited incremental reward for staying fully in $R$.
+
+The gate is intentionally weaker than a publication-grade multiple-testing claim. A variable can be retained as a component even when one diagnostic is mixed if the economic role is clear and the component improves portfolio behavior inside a continuous score. Conversely, a statistically strong variable is not automatically retained if it duplicates another signal, has poor coverage, or maps poorly into an implementable cash weight. This follows the Phase 1 workflow: statistical screens narrow the candidate set, while walk-forward policy performance determines whether the candidate survives as a tradable module.
+
+\subsection{Slow-Tail Component Sets}
+
+The slow-tail module is built around historical analogues. For each date, the policy asks whether previous days with at least as bad a continuous bad-state score later experienced weak 63-day $R-C$ compensation. The component sets below define exactly which economic states enter that bad-state score. The notation follows the construction in the main text: $CH$ is high cash yield, $CR$ is cash yield rising, $RH$ is rate headwind, $DD$ is drawdown depth, $VS$ is a VIX spike, $CRO$ is credit risk-off, $RS$ is risky-sleeve strength, $RU$ is risky-sleeve underwater, $LV$ is low VIX, and $LVOL$ is low risky-sleeve volatility. Every component listed here is a continuous value; after the product is formed, it is expanding-standardized before entering $BadScore_{s,t}$.
+
+\begingroup
+\scriptsize
+\begin{longtable}{p{2.6cm}p{4.2cm}p{6.6cm}}
+\caption{Slow-Tail Component Sets Used in the Policy Grid}
+\label{tab:slow-component-sets}\\
+\toprule
+Set & Component Formula & Economic Meaning\\
+\midrule
+\endfirsthead
+\toprule
+Set & Component Formula & Economic Meaning\\
+\midrule
+\endhead
+compact & $CR_t$ & Cash yield is rising, so the required compensation for holding $R$ over $C$ is higher.\\
+compact & $RS_t \times LVOL_t$ & Risky sleeve has been strong in a low-volatility state; forward compensation may be compressed.\\
+compact & $RH_t$ & Rising long rates create duration pressure and a more attractive cash alternative.\\
+low compensation & $CR_t$ & Same cash-rising channel as the compact set.\\
+low compensation & $RS_t \times LVOL_t$ & Strong risky-sleeve performance in calm markets.\\
+low compensation & $RS_t \times LVOL_t \times LV_t$ & Strong $R$, low realized volatility, and low VIX jointly describe complacent high-risk exposure.\\
+low compensation & $RS_t \times LV_t$ & Risky-sleeve strength when volatility risk is priced cheaply.\\
+low compensation & $CH_t \times RS_t \times LV_t$ & High cash yield plus strong risky sleeve plus low VIX; cash becomes competitive while risk appetite is still calm.\\
+low compensation & $CH_t \times RS_t \times LVOL_t$ & High cash yield plus strong risky sleeve plus low realized volatility.\\
+rate path & $RH_t$ & Rising 10-year yields as a direct rate headwind.\\
+rate path & $RH_t \times VS_t$ & Rate headwind occurring with a VIX spike.\\
+rate path & $RH_t \times CRO_t$ & Rate headwind occurring with credit risk-off.\\
+rate path & $RH_t \times RU_t$ & Rate headwind while the risky sleeve is already underwater.\\
+rate path & $DD_t \times RH_t \times CRO_t$ & Drawdown, rate headwind, and credit risk-off occurring together.\\
+all-v4 & All six low-compensation components plus all five rate-path components. & Broadest slow-tail definition; selected in the full-sample policy and frequently selected in OOS blocks.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+The screening layer also constructs $CI=softplus[-z(Curve_{10y-3m})]$, $HV=softplus[z(VIXPct_{756})]$, $CW=softplus[z(\Delta CS_{21})]$, and $z(RTrailing_{126})$. These variables appear in the diagnostic main-effect and candidate screens, but they are not direct members of the selected all-v4 slow-tail component set. This distinction matters: the paper reports the broader screen, but the deployable slow-tail score uses only the component formulas listed in Table~\ref{tab:slow-component-sets}.
+
+\subsection{V-Shape Brake and Re-Entry Candidate Families}
+
+The V-shape module is designed for fast drawdowns and fast recoveries. Its final material version uses the brake score as the trading score and keeps re-entry terms as diagnostics. The reason is practical: once the brake-derived raw cash weight falls below the 30\% material threshold, the policy begins returning to $R$ through the smoothing rule. A second hard re-entry trigger would add an additional threshold, which would conflict with the goal of keeping the final policy mostly continuous. In this table, $EZ(x)$ denotes the second expanding standardization applied after the primitive or product has been constructed.
+
+\begingroup
+\scriptsize
+\begin{longtable}{p{2.8cm}p{5.5cm}p{5.5cm}}
+\caption{V-Shape Candidate Families}
+\label{tab:vshape-candidate-families}\\
+\toprule
+Family & Component Formula & Economic Meaning\\
+\midrule
+\endfirsthead
+\toprule
+Family & Component Formula & Economic Meaning\\
+\midrule
+\endhead
+VIX brake core & $BrakeVIXLevel_t=EZ(VL_t)$ & High VIX level, where $VL_t=z(VIXPct_{756,t})$.\\
+VIX brake core & $BrakeVIXSpike_t=EZ(VS10_t)$ & Fast VIX spike, where $VS10_t=z(\Delta VIX_{10,t})$.\\
+Rate panic & $EZ(RR_t \times RL10_t \times VL_t)$ & Rate relief, risky-sleeve 10-day loss, and high VIX occurring together.\\
+Rate panic & $EZ(RR_t \times CRO_t)$ & Rate relief occurring with credit risk-off.\\
+Rate panic aggregate & $RatePanic_t=0.5EZ(RR_tRL10_tVL_t)+0.5EZ(RR_tCRO_t)$ & The score's rate-panic component.\\
+Credit panic & $CreditPanic_t=EZ(VS10_t \times CW_t)$ & VIX spike with BAA--AAA spread widening.\\
+Re-entry diagnostic & $ReentryOversold_t=EZ(DD_t \times VL_t)$ & Oversold risky sleeve with high VIX.\\
+Re-entry diagnostic & $EZ(VR5_t \times CA5_t)$ & VIX relief with short-horizon credit appetite.\\
+Re-entry diagnostic & $EZ(DD_t \times VR5_t)$ & Drawdown depth followed by VIX relief.\\
+Re-entry diagnostic & $EZ(VL_t \times VR5_t \times CA5_t)$ & High VIX, VIX relief, and credit appetite together.\\
+Re-entry diagnostic & $EZ(DD_t \times VR5_t \times CA5_t)$ & Deep drawdown, VIX relief, and credit appetite together.\\
+Re-entry aggregate & Average of the four relief products, then $ReentryScore_t=0.8ReentryRelief_t+0.2ReentryOversold_t$. & Used for diagnostics only; it does not create an additional trading threshold.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+The primitive definitions are
+\begin{align}
+RR_t &= z(-\Delta TNX_{21,t}),&
+RL10_t &= z(-RTrailing_{10,t}),\\
+CRO_t &= z(-HYGSHYRel_{21,t}),&
+CW_t &= z(\Delta CS_{21,t}),\\
+DD_t &= z(-RDrawdown_t),&
+VR5_t &= z(-\Delta VIX_{5,t}),\\
+CA5_t &= z(HYGTrailing_{5,t}-SHYTrailing_{5,t}).
+\end{align}
+Thus the V-shape score uses falling yields only when they coincide with equity loss, volatility stress, or credit stress; ordinary rate relief by itself is not sufficient to create a large cash allocation.
+
+\subsection{From Diagnostic Scores to Tradable Cash Weights}
+
+Both modules convert continuous scores into continuous raw cash weights, then apply the same economic materiality rule. For slow-tail, historical analogue estimates produce an expected future 63-day $R-C$ mean. The level, slope, and acceleration of that estimate create cash pressure:
+\begin{equation}
+CashRaw^{slow}_t
+=MaxCash\cdot \sigma\left(\frac{Pressure_t}{\tau}\right)^\gamma,
+\end{equation}
+where $\sigma(\cdot)$ is the logistic function and $\gamma$ is the cash convexity. For V-shape, the brake score is expanding-standardized and directly mapped into cash:
+\begin{equation}
+CashRaw^{v}_t
+=MaxCash\cdot \sigma\left(\frac{BrakeZ_t}{\tau}\right)^\gamma.
+\end{equation}
+The shared rule is:
+\begin{equation}
+TargetCash_t=
+\begin{cases}
+CashRaw_t, & CashRaw_t\ge 0.30,\\
+0, & CashRaw_t<0.30.
+\end{cases}
+\end{equation}
+Entry to cash uses the target immediately; exit from cash uses the smoothing update
+\begin{equation}
+w^C_t=(1-\eta_{exit})w^C_{t-1}+\eta_{exit}TargetCash_t,\qquad \eta_{exit}=0.25.
+\end{equation}
+This is why the strategy can respond quickly during crash onset while avoiding excessive whipsaw when returning to the risky sleeve.
+
+
+The first diagnostic layer is a screen, not a trading rule. The signs in Table~\ref{tab:main-screen} should not be read mechanically. Some stress variables have positive coefficients because high stress is often followed by recovery, while cash-rising and low-volatility variables point to weaker future $R-C$ compensation. This mixture is exactly why the paper separates slow-tail and V-shape modules instead of forcing all candidates into one monotone score.
+
+\begin{table}[H]
+\centering
+\caption{Continuous Main-Effect Screen for Future $R-C$}
+\label{tab:main-screen}
+\tiny
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{2.9cm}p{2.1cm}rrrrrr}
+\toprule
+Variable & Role & 63d Coef. & 63d HAC $t$ & Nonoverlap Coef. & Nonoverlap $t$ & 21d HAC $t$ & 126d HAC $t$\\
+\midrule
+Cash yield high & cash compensation & -0.58 & -0.42 & 0.47 & 0.20 & -0.87 & -0.10\\
+Cash yield rising & cash compensation & -1.73 & -2.43 & 1.29 & 0.47 & -1.82 & -1.20\\
+Rate headwind & rate path & -1.61 & -1.26 & -5.79 & -2.78 & -0.28 & -1.63\\
+Curve inversion & rate path & 0.32 & 0.31 & 1.76 & 0.94 & -0.21 & 0.21\\
+Risky drawdown & risk stress & 2.92 & 2.30 & 3.52 & 2.27 & 2.62 & 1.82\\
+High VIX & risk stress & 4.79 & 2.39 & 7.80 & 2.42 & 1.82 & 1.75\\
+VIX spike & risk stress & 2.58 & 5.12 & 10.19 & 2.82 & 1.07 & 7.20\\
+Credit risk-off & credit stress & 2.80 & 6.05 & 4.78 & 2.40 & 2.29 & 4.46\\
+Credit widening & credit stress & 2.70 & 4.56 & 1.90 & 1.94 & 3.43 & 3.12\\
+R strength & risk momentum & -1.91 & -0.90 & -1.58 & -0.48 & -0.93 & 0.28\\
+R underwater & risk stress & 3.55 & 1.89 & 3.25 & 1.60 & 2.31 & 1.12\\
+Low volatility & calm regime & -8.98 & -2.56 & -11.60 & -2.40 & -2.59 & -1.54\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The main-effect screen leaves two broad families. The first is a low-compensation family: cash yield rising, low volatility, and risky-sleeve strength in calm markets tend to imply lower forward $R-C$. The second is a stress-reversal family: VIX and credit-stress variables often have positive forward coefficients because severe stress is followed by rebound. The slow-tail screen in Table~\ref{tab:slow-screen} uses the first family, while the V-shape screen in Table~\ref{tab:v-screen} uses the second family as a crash-brake signal.
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Main and Interaction Component Screen}
+\label{tab:slow-screen}
+\tiny
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{4.1cm}p{1.8cm}rrrrrr}
+\toprule
+Component & Role & 63d Coef. & 63d HAC $t$ & Nonoverlap Coef. & Nonoverlap $t$ & 21d HAC $t$ & 126d HAC $t$\\
+\midrule
+Cash rising & main effect & -0.99 & -3.70 & 0.48 & 0.27 & -3.67 & -2.33\\
+R strength x low vol & two-way & -2.14 & -1.37 & -2.07 & -1.02 & -1.29 & -0.34\\
+R strength x low vol x low VIX & three-way & -1.41 & -1.60 & -1.23 & -0.95 & -0.99 & -0.57\\
+R strength x low VIX & two-way & -1.11 & -1.35 & -0.84 & -0.62 & -1.18 & -0.34\\
+Cash high x R strength x low VIX & three-way & -0.97 & -1.67 & -0.55 & -0.60 & -1.37 & -0.53\\
+Cash high x R strength x low vol & three-way & -1.79 & -1.88 & -1.49 & -1.07 & -1.69 & -0.69\\
+Rate headwind & main effect & -0.45 & -0.53 & -1.79 & -1.51 & 0.21 & -1.23\\
+Rate headwind x VIX spike & two-way & 0.06 & 0.11 & -0.62 & -0.49 & 1.14 & -0.51\\
+Rate headwind x credit risk-off & two-way & -0.03 & -0.04 & -0.62 & -0.70 & 0.45 & -0.99\\
+Rate headwind x R underwater & two-way & -0.26 & -0.24 & -1.48 & -1.54 & 0.60 & -1.40\\
+Drawdown x rate headwind x credit risk-off & three-way & 0.40 & 0.49 & -0.26 & -0.39 & 0.91 & -0.12\\
+All-v4 bad score & aggregate score & -3.86 & -2.94 & -3.86 & -1.68 & -1.05 & -2.05\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The aggregate all-v4 bad score survives because the combined state is more informative than many isolated interactions. In Table~\ref{tab:slow-screen}, the aggregate score has a negative 63-day coefficient and a negative non-overlapping coefficient, meaning worse slow-tail states correspond to weaker future $R-C$ compensation. This aggregate evidence is more important than any single component because the policy trades on the combined bad-state analogue, not on isolated interaction terms.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Brake and Re-Entry Component Screen}
+\label{tab:v-screen}
+\tiny
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{3.0cm}p{2.5cm}rrrrr}
+\toprule
+Component & Role & 63d Coef. & 63d HAC $t$ & Nonoverlap Coef. & Nonoverlap $t$ & 21d HAC $t$\\
+\midrule
+VIX level & brake main & 1.37 & 1.73 & 4.89 & 2.68 & 1.49\\
+VIX spike & brake main & 0.50 & 1.41 & -2.83 & -1.70 & -0.06\\
+Rate panic & brake interaction & 1.87 & 3.35 & -5.57 & -1.17 & 0.03\\
+Credit panic & brake interaction & 0.90 & 2.21 & -2.95 & -0.97 & 0.39\\
+Reentry oversold & reentry diagnostic & 1.92 & 1.07 & 8.73 & 2.69 & 1.66\\
+Reentry relief & reentry diagnostic & 2.66 & 2.93 & 10.80 & 2.17 & 0.41\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The V-shape screen requires a different interpretation from the slow-tail screen. Table~\ref{tab:v-screen} is not a simple ``high score means low future return'' table. For crash brakes, high stress can precede positive forward $R-C$ because the crash has already occurred and recovery follows. The brake score is therefore evaluated by event loss reduction and drawdown control, not only by the sign of a 63-day predictive coefficient. The re-entry rows are kept as diagnostics because they describe rebound conditions but are not used as an additional hard trading trigger in the final material policy.
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Entry and Active-State Diagnostics}
+\label{tab:slow-entry}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Bucket & Days & Future 21d $R-C$ & Future 63d $R-C$ & Future 126d $R-C$ & 63d Win Rate & Avg. Raw Cash & Avg. Cash\\
+\midrule
+entry days & 6 & \pct{-1.76} & \pct{-3.35} & \pct{-0.52} & \pct{33.33} & \pct{31.56} & \pct{0.02}\\
+material active days & 110 & \pct{-1.71} & \pct{-1.21} & \pct{-0.77} & \pct{47.27} & \pct{58.77} & \pct{56.97}\\
+cash raw above 30pct & 110 & \pct{-1.71} & \pct{-1.21} & \pct{-0.77} & \pct{47.27} & \pct{58.77} & \pct{56.97}\\
+actual cash weight days & 179 & \pct{0.09} & \pct{0.90} & \pct{2.08} & \pct{60.34} & \pct{40.70} & \pct{39.32}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+Slow-tail activation is economically sparse. Table~\ref{tab:slow-entry} reports only six entry days and 110 material active days. The future 63-day $R-C$ mean is negative for the material active state, which confirms that the cash allocation is concentrated in the intended weak-compensation regime. The broader actual-cash-weight row includes smoothed exits, so its future $R-C$ average is less negative; this is expected because recovery days are included during the exit path.
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Cost Sensitivity}
+\label{tab:slow-cost}
+\scriptsize
+\begin{tabular}{rrrrrr}
+\toprule
+Cost bp & CAGR & Sharpe & Max DD & Ann. Turnover & Avg. Cash\\
+\midrule
+0 & \pct{19.94} & 1.04 & \pct{-33.59} & \pct{97.23} & \pct{3.58}\\
+5 & \pct{19.89} & 1.04 & \pct{-33.59} & \pct{97.23} & \pct{3.58}\\
+10 & \pct{19.83} & 1.03 & \pct{-33.59} & \pct{97.23} & \pct{3.58}\\
+20 & \pct{19.71} & 1.03 & \pct{-33.59} & \pct{97.23} & \pct{3.58}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Transaction costs do not materially alter the slow-tail conclusion over the tested range. As reported in Table~\ref{tab:slow-cost}, annual turnover is modest compared with the V-shape module, so moving from 0bp to 20bp reduces CAGR only gradually. This matters because the slow-tail module is meant to handle multi-week or multi-month deterioration, not high-frequency switching.
+
+\begin{table}[H]
+\centering
+\caption{Slow-Tail Fixed Holdout Check}
+\label{tab:slow-hold}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+Period & Role & CAGR & Max DD & Ann. Turnover & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+2018--2021 train & selected on train & \pct{22.08} & \pct{-33.59} & \pct{0.00} & \pct{0.00} & \pct{22.08} & \pct{-33.59}\\
+2022--2026 holdout & fixed from train & \pct{15.34} & \pct{-19.66} & \pct{350.58} & \pct{6.18} & \pct{12.47} & \pct{-23.78}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+The fixed train/holdout check is deliberately simple. In Table~\ref{tab:slow-hold}, a rule selected on the 2018--2021 training period does not improve that training period because it stays fully in $R$, but it improves the 2022--2026 holdout window. This supports the interpretation that the slow-tail state becomes valuable only once cash yield and risky-sleeve compensation conditions change after 2021.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Score Sorting Diagnostics}
+\label{tab:v-score}
+\scriptsize
+\begin{tabular}{llrrr}
+\toprule
+Score & Bucket & Days & Future 63d $R-C$ Mean & 63d Win Rate\\
+\midrule
+brake z & Q1 & 430 & \pct{2.31} & \pct{68.37}\\
+brake z & Q2 & 429 & \pct{2.69} & \pct{75.06}\\
+brake z & Q3 & 429 & \pct{2.80} & \pct{71.33}\\
+brake z & Q4 & 429 & \pct{5.04} & \pct{80.89}\\
+brake z & Q5 & 429 & \pct{4.19} & \pct{71.33}\\
+reentry z & Q1 & 431 & \pct{4.46} & \pct{81.67}\\
+reentry z & Q2 & 430 & \pct{2.79} & \pct{72.09}\\
+reentry z & Q3 & 430 & \pct{2.25} & \pct{68.37}\\
+reentry z & Q4 & 430 & \pct{1.96} & \pct{64.42}\\
+reentry z & Q5 & 430 & \pct{5.58} & \pct{80.70}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The score-sorting exercise is diagnostic rather than a portfolio rule. The brake score does not need monotone Q1--Q5 return sorting because it is not intended to forecast ordinary returns across all states (Table~\ref{tab:v-score}). Its purpose is to identify high-stress tails where temporary cash has drawdown value. The re-entry score has a high Q5 future mean, which is consistent with rebound conditions, but it remains diagnostic to avoid adding a second discretionary threshold.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Cost Sensitivity}
+\label{tab:v-cost}
+\scriptsize
+\begin{tabular}{rrrrrr}
+\toprule
+Cost bp & CAGR & Sharpe & Max DD & Ann. Turnover & Avg. Cash\\
+\midrule
+0 & \pct{17.94} & 1.10 & \pct{-23.77} & \pct{532.41} & \pct{3.65}\\
+5 & \pct{17.63} & 1.08 & \pct{-23.77} & \pct{532.41} & \pct{3.65}\\
+10 & \pct{17.32} & 1.07 & \pct{-23.77} & \pct{532.41} & \pct{3.65}\\
+20 & \pct{16.69} & 1.03 & \pct{-23.78} & \pct{532.41} & \pct{3.65}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The V-shape module is more cost-sensitive because it trades more. Table~\ref{tab:v-cost} shows a stronger cost effect than Table~\ref{tab:slow-cost}. Even at 20bp, however, maximum drawdown remains materially below 100\% $R$. This reinforces the interpretation that V-shape is a risk-control component whose economic case comes primarily from drawdown reduction.
+
+\begin{table}[H]
+\centering
+\caption{V-Shape Yearly Breakdown Versus 100\% $R$}
+\label{tab:v-year}
+\tiny
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rrrrrr}
+\toprule
+Year & V-shape CAGR & V-shape Max DD & Avg. Cash & 100\% $R$ CAGR & 100\% $R$ Max DD\\
+\midrule
+2017 & \pct{23.08} & \pct{-1.88} & \pct{5.59} & \pct{27.03} & \pct{-2.08}\\
+2018 & \pct{-2.96} & \pct{-17.00} & \pct{7.68} & \pct{-3.03} & \pct{-19.71}\\
+2019 & \pct{32.32} & \pct{-8.03} & \pct{0.57} & \pct{32.90} & \pct{-8.03}\\
+2020 & \pct{43.96} & \pct{-15.19} & \pct{7.64} & \pct{23.71} & \pct{-33.59}\\
+2021 & \pct{29.24} & \pct{-4.92} & \pct{0.84} & \pct{31.04} & \pct{-4.92}\\
+2022 & \pct{-17.12} & \pct{-23.77} & \pct{0.00} & \pct{-17.12} & \pct{-23.78}\\
+2023 & \pct{28.40} & \pct{-9.73} & \pct{0.00} & \pct{28.40} & \pct{-9.73}\\
+2024 & \pct{18.21} & \pct{-8.00} & \pct{3.28} & \pct{22.51} & \pct{-8.88}\\
+2025 & \pct{15.37} & \pct{-14.82} & \pct{7.02} & \pct{17.46} & \pct{-19.66}\\
+2026 & \pct{20.94} & \pct{-8.02} & \pct{7.61} & \pct{28.88} & \pct{-7.95}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The yearly decomposition clarifies where the V-shape filter earns its keep. In Table~\ref{tab:v-year}, the module's major positive contribution is 2020, where it reduces the crash drawdown and then still participates enough in the rebound to outperform the risky sleeve for the year. It does not help in 2022 because the 2022 regime is not a fast V-shaped crash. In 2024--2026, the module gives up some return in exchange for lower drawdowns during stress episodes.
+
+\begin{table}[H]
+\centering
+\caption{Complete OOS Return Matrix from Sub-Strategy OOS Weights}
+\label{tab:oos-complete}
+\tiny
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lllrrrrrr}
+\toprule
+OOS Window & Mode & Method & CAGR & Max DD & Ann. Turnover & Avg. Cash & CAGR Diff & MDD Improvement\\
+\midrule
+main-oos & Expanding & Max-cash & \pct{18.05} & \pct{-22.05} & \pct{460.07} & \pct{10.23} & \pct{1.96} & \pct{11.53}\\
+main-oos & Expanding & Slow-tail & \pct{18.24} & \pct{-33.59} & \pct{209.27} & \pct{6.36} & \pct{2.15} & \pct{0.00}\\
+main-oos & Expanding & V-shape & \pct{15.88} & \pct{-25.82} & \pct{259.69} & \pct{3.92} & \pct{-0.21} & \pct{7.77}\\
+main-oos & Expanding & 100\% $R$ & \pct{16.09} & \pct{-33.59} & \pct{0.00} & \pct{0.00} & \pct{0.00} & \pct{0.00}\\
+main-oos & Rolling & Max-cash & \pct{17.07} & \pct{-22.05} & \pct{542.31} & \pct{12.28} & \pct{0.98} & \pct{11.53}\\
+main-oos & Rolling & Slow-tail & \pct{17.76} & \pct{-33.59} & \pct{261.53} & \pct{7.74} & \pct{1.68} & \pct{0.00}\\
+main-oos & Rolling & V-shape & \pct{15.21} & \pct{-26.18} & \pct{299.16} & \pct{4.65} & \pct{-0.88} & \pct{7.40}\\
+main-oos & Rolling & 100\% $R$ & \pct{16.09} & \pct{-33.59} & \pct{0.00} & \pct{0.00} & \pct{0.00} & \pct{0.00}\\
+post2022-oos & Expanding & Max-cash & \pct{14.29} & \pct{-14.75} & \pct{608.53} & \pct{15.11} & \pct{1.82} & \pct{9.03}\\
+post2022-oos & Expanding & Slow-tail & \pct{16.19} & \pct{-19.66} & \pct{363.27} & \pct{12.06} & \pct{3.72} & \pct{4.11}\\
+post2022-oos & Expanding & V-shape & \pct{10.61} & \pct{-25.81} & \pct{260.88} & \pct{3.15} & \pct{-1.87} & \pct{-2.03}\\
+post2022-oos & Expanding & 100\% $R$ & \pct{12.47} & \pct{-23.78} & \pct{0.00} & \pct{0.00} & \pct{0.00} & \pct{0.00}\\
+post2022-oos & Rolling & Max-cash & \pct{11.87} & \pct{-16.88} & \pct{740.85} & \pct{17.57} & \pct{-0.60} & \pct{6.89}\\
+post2022-oos & Rolling & Slow-tail & \pct{15.38} & \pct{-19.66} & \pct{430.00} & \pct{13.11} & \pct{2.90} & \pct{4.11}\\
+post2022-oos & Rolling & V-shape & \pct{8.70} & \pct{-26.18} & \pct{343.15} & \pct{4.67} & \pct{-3.78} & \pct{-2.40}\\
+post2022-oos & Rolling & 100\% $R$ & \pct{12.47} & \pct{-23.78} & \pct{0.00} & \pct{0.00} & \pct{0.00} & \pct{0.00}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The most compact audit of the combined walk-forward experiment is the full OOS return matrix. Table~\ref{tab:oos-complete} reports component returns and combined returns on the same OOS windows. The max-cash combination does not simply inherit the highest-CAGR component; in post-2022 expanding OOS, slow-tail has the higher CAGR, but max-cash has the lower drawdown. The comparison clarifies the combination objective: improve portfolio risk-return balance, not maximize standalone component CAGR.
+
+\begin{table}[H]
+\centering
+\caption{Walk-Forward Parameter Selection Diagnostics}
+\label{tab:wf-selection}
+\begingroup
+\tiny
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrlrrr}
+\toprule
+Module & OOS Window & Mode & Blocks & Unique Configs & Test Window & Top Config Blocks & Top Share & Median Train CAGR\\
+\midrule
+Slow-tail & main-oos & Expanding & 32 & 6 & 2018-06-28--2026-04-30 & 15 & \pct{46.88} & \pct{18.19}\\
+Slow-tail & main-oos & Rolling & 32 & 10 & 2018-06-28--2026-04-30 & 15 & \pct{46.88} & \pct{19.31}\\
+Slow-tail & post2022-oos & Expanding & 18 & 6 & 2022-01-03--2026-04-30 & 13 & \pct{72.22} & \pct{18.85}\\
+Slow-tail & post2022-oos & Rolling & 18 & 11 & 2022-01-03--2026-04-30 & 8 & \pct{44.44} & \pct{20.24}\\
+V-shape & main-oos & Expanding & 31 & 8 & 2018-09-27--2026-04-30 & 14 & \pct{45.16} & \pct{17.22}\\
+V-shape & main-oos & Rolling & 31 & 20 & 2018-09-27--2026-04-30 & 4 & \pct{12.90} & \pct{16.89}\\
+V-shape & post2022-oos & Expanding & 18 & 4 & 2022-01-03--2026-04-30 & 14 & \pct{77.78} & \pct{17.14}\\
+V-shape & post2022-oos & Rolling & 18 & 13 & 2022-01-03--2026-04-30 & 5 & \pct{27.78} & \pct{17.52}\\
+\bottomrule
+\end{tabular}
+}
+\endgroup
+\end{table}
+
+Parameter re-selection is substantial but structured. Table~\ref{tab:wf-selection} shows that expanding selection concentrates more heavily in a few top configurations, while rolling selection uses more unique configurations, especially for V-shape. This is why rolling has more adaptive behavior and also more risk of over-defending after recent stress.
+
+\section{Start-Date Sensitivity Selection Stability}
+
+Portfolio performance and parameter stability tell different parts of the validation story. The performance tables above summarize realized results across requested starts, while Table~\ref{tab:start-selection-stability} reports the parameter-selection layer behind those results. The slow-tail module is more stable under expanding selection, while the V-shape module is deliberately more adaptive under rolling selection. This is expected: the V-shape filter is a crash brake whose preferred VIX, rate, and credit-panic weights can shift after recent fast-crash episodes.
+
+\begingroup
+\tiny
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{p{1.65cm}p{1.85cm}p{1.35cm}rrrrr}
+\caption{Start-Date Sensitivity: Component Selection Stability Across Requested Starts}
+\label{tab:start-selection-stability}\\
+\toprule
+Component & Start & Mode & Blocks & Unique & Top Share & Med. Train CAGR & Med. Train Sharpe\\
+\midrule
+\endfirsthead
+\toprule
+Component & Start & Mode & Blocks & Unique & Top Share & Med. Train CAGR & Med. Train Sharpe\\
+\midrule
+\endhead
+Slow-tail & 2018-06-28 & Expanding & 32 & 6 & \pct{46.88} & \pct{18.19} & 0.96\\
+V-shape & 2018-06-28 & Expanding & 31 & 8 & \pct{45.16} & \pct{17.22} & 1.05\\
+Slow-tail & 2018-06-28 & Rolling & 32 & 10 & \pct{46.88} & \pct{19.31} & 1.05\\
+V-shape & 2018-06-28 & Rolling & 31 & 20 & \pct{12.90} & \pct{16.89} & 1.02\\
+Slow-tail & 2018-07-30 & Expanding & 31 & 5 & \pct{45.16} & \pct{18.30} & 0.98\\
+V-shape & 2018-07-30 & Expanding & 31 & 9 & \pct{45.16} & \pct{17.38} & 1.06\\
+Slow-tail & 2018-07-30 & Rolling & 31 & 9 & \pct{45.16} & \pct{19.24} & 1.03\\
+V-shape & 2018-07-30 & Rolling & 31 & 21 & \pct{12.90} & \pct{16.67} & 1.09\\
+Slow-tail & 2018-08-29 & Expanding & 31 & 5 & \pct{45.16} & \pct{18.37} & 0.96\\
+V-shape & 2018-08-29 & Expanding & 31 & 9 & \pct{41.94} & \pct{17.21} & 1.04\\
+Slow-tail & 2018-08-29 & Rolling & 31 & 10 & \pct{45.16} & \pct{19.34} & 1.04\\
+V-shape & 2018-08-29 & Rolling & 31 & 18 & \pct{12.90} & \pct{16.11} & 1.04\\
+Slow-tail & 2018-10-29 & Expanding & 30 & 5 & \pct{46.67} & \pct{18.16} & 0.96\\
+V-shape & 2018-10-29 & Expanding & 30 & 7 & \pct{50.00} & \pct{17.24} & 1.05\\
+Slow-tail & 2018-10-29 & Rolling & 30 & 10 & \pct{43.33} & \pct{19.93} & 1.01\\
+V-shape & 2018-10-29 & Rolling & 30 & 19 & \pct{16.67} & \pct{16.56} & 1.04\\
+Slow-tail & 2019-01-02 & Expanding & 30 & 5 & \pct{46.67} & \pct{18.21} & 0.95\\
+V-shape & 2019-01-02 & Expanding & 30 & 6 & \pct{46.67} & \pct{17.06} & 1.05\\
+Slow-tail & 2019-01-02 & Rolling & 30 & 10 & \pct{43.33} & \pct{18.69} & 1.01\\
+V-shape & 2019-01-02 & Rolling & 30 & 18 & \pct{13.33} & \pct{16.85} & 1.09\\
+Slow-tail & 2020-01-02 & Expanding & 26 & 5 & \pct{53.85} & \pct{18.72} & 0.96\\
+V-shape & 2020-01-02 & Expanding & 26 & 5 & \pct{53.85} & \pct{17.36} & 1.05\\
+Slow-tail & 2020-01-02 & Rolling & 26 & 10 & \pct{34.62} & \pct{18.98} & 1.08\\
+V-shape & 2020-01-02 & Rolling & 26 & 17 & \pct{15.38} & \pct{18.24} & 1.15\\
+Slow-tail & 2022-01-03 & Expanding & 18 & 6 & \pct{72.22} & \pct{18.85} & 1.00\\
+V-shape & 2022-01-03 & Expanding & 18 & 4 & \pct{77.78} & \pct{17.14} & 1.01\\
+Slow-tail & 2022-01-03 & Rolling & 18 & 11 & \pct{44.44} & \pct{20.24} & 1.18\\
+V-shape & 2022-01-03 & Rolling & 18 & 13 & \pct{27.78} & \pct{17.52} & 0.94\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+The seven requested starts tell the same selection-stability story. In Table~\ref{tab:start-selection-stability}, the slow-tail expanding selector is relatively concentrated, while V-shape rolling selection remains dispersed across many configurations. This supports the paper's interpretation of the two modules: slow-tail is a persistent-regime filter, whereas V-shape is a more event-sensitive brake.
+
+
+\begin{thebibliography}{99}
+
+\bibitem[Bailey and Lopez de Prado(2014)]{bailey2014probability}
+Bailey, D. H., and M. Lopez de Prado. 2014.
+The Deflated Sharpe Ratio: Correcting for selection bias, backtest overfitting, and non-normality.
+\emph{Journal of Portfolio Management} 40(5): 94--107.
+
+\bibitem[Brandt, Santa-Clara, and Valkanov(2009)]{brandt2009parametric}
+Brandt, M. W., P. Santa-Clara, and R. Valkanov. 2009.
+Parametric portfolio policies: Exploiting characteristics in the cross-section of equity returns.
+\emph{Review of Financial Studies} 22(9): 3411--3447.
+
+\bibitem[Campbell and Thompson(2008)]{campbell2008predicting}
+Campbell, J. Y., and S. B. Thompson. 2008.
+Predicting excess stock returns out of sample: Can anything beat the historical average?
+\emph{Review of Financial Studies} 21(4): 1509--1531.
+
+\bibitem[Goyal and Welch(2008)]{goyal2008comprehensive}
+Goyal, A., and I. Welch. 2008.
+A comprehensive look at the empirical performance of equity premium prediction.
+\emph{Review of Financial Studies} 21(4): 1455--1508.
+
+\bibitem[Hansen(2005)]{hansen2005superior}
+Hansen, P. R. 2005.
+A test for superior predictive ability.
+\emph{Journal of Business and Economic Statistics} 23(4): 365--380.
+
+\bibitem[White(2000)]{white2000reality}
+White, H. 2000.
+A reality check for data snooping.
+\emph{Econometrica} 68(5): 1097--1126.
+
+\end{thebibliography}
+
+\end{document}

@@ -276,7 +276,7 @@ def plot_start_to_end_bars(summary: pd.DataFrame, mode: str) -> None:
     ax.grid(axis="y", alpha=0.25)
     ax.legend()
     fig.tight_layout()
-    fig.savefig(FIGURE_DIR / f"phase2_{mode}_start_date_cagr_bar.png", dpi=200)
+    fig.savefig(FIGURE_DIR / f"{mode}_start_date_cagr_bar.png", dpi=200)
     plt.close(fig)
 
 
@@ -302,7 +302,7 @@ def plot_common_window_bars(summary: pd.DataFrame, mode: str) -> None:
     ax.grid(axis="y", alpha=0.25)
     ax.legend(ncol=2)
     fig.tight_layout()
-    fig.savefig(FIGURE_DIR / f"phase2_{mode}_common_window_cagr.png", dpi=200)
+    fig.savefig(FIGURE_DIR / f"{mode}_common_window_cagr.png", dpi=200)
     plt.close(fig)
 
 
@@ -328,7 +328,7 @@ def plot_common_window_wealth(daily: pd.DataFrame, mode: str) -> None:
     ax.grid(alpha=0.25)
     ax.legend(ncol=2, fontsize=8)
     fig.tight_layout()
-    fig.savefig(FIGURE_DIR / f"phase2_{mode}_common_window_equity_curves.png", dpi=200)
+    fig.savefig(FIGURE_DIR / f"{mode}_common_window_equity_curves.png", dpi=200)
     plt.close(fig)
 
 

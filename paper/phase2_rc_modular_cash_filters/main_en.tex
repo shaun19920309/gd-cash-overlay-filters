@@ -53,7 +53,7 @@ The study sits between return-predictability research, parametric portfolio poli
 
 The policy design is closest in spirit to parametric allocation rules. Brandt, Santa-Clara, and Valkanov \cite{brandt2009parametric} show how portfolio weights can be linked directly to state variables. Instead of estimating an unconstrained mean-variance optimizer, this paper maps economically interpretable state variables into a continuous cash weight. This keeps the action space narrow: the risky sleeve is fixed, and the policy can only reduce or restore exposure to that sleeve. The material cash gate of 30\% is not a predictive threshold. It is an implementation rule that says a computed cash allocation must be large enough to matter before a trade is taken.
 
-The robustness discussion follows the data-snooping literature. Full-sample screening and policy construction are useful for discovering economically coherent mechanisms, but they do not by themselves establish a final anomaly claim. White's Reality Check, Hansen's SPA test, and the Deflated Sharpe Ratio are therefore treated as future confirmation tools rather than as claims already completed in this version \cite{white2000reality,hansen2005superior,bailey2014probability}. This is the same discipline used in Phase 1: first build a transparent empirical mechanism, then test whether it survives increasingly strict validation layers.
+The robustness discussion follows the data-snooping literature. Full-sample screening and policy construction are useful for discovering economically coherent mechanisms, but they do not by themselves establish a final anomaly claim. White's Reality Check, Hansen's SPA test, and the Deflated Sharpe Ratio are therefore treated as future confirmation tools rather than as claims already completed in this version \cite{white2000reality,hansen2005superior,bailey2014probability}. The validation discipline follows the companion growth--defensive style-timing study \cite{xiong2026continuous}: first build a transparent empirical mechanism, then test whether it survives increasingly strict validation layers.
 
 \section{Static Risky Sleeve and Cash Return}
 
@@ -65,11 +65,11 @@ Because each basket contains five ETFs, this is equivalent to a 10-ETF equal-wei
 \begin{equation}
 R^{R-C}_t = R^R_t - R^C_t.
 \end{equation}
-This construction is intentionally independent of Phase 1. Phase 1 may later allocate within the risky sleeve between growth and defensive assets, but the Phase 2 experiments in this paper do not use Phase 1 scores or Phase 1 weights. Throughout the paper, ``100\% $R$'' means the static 50/50 $G/D$ risky sleeve, not the Phase 1 dynamic policy.
+This construction is intentionally independent of the dynamic growth--defensive style-allocation policy studied in \cite{xiong2026continuous}. That companion policy may later allocate within the risky sleeve between growth and defensive assets, but the cash-overlay experiments in this paper do not use its scores, states, or weights. Throughout the paper, ``100\% $R$'' means the static 50/50 $G/D$ risky sleeve, not a dynamic style-timing policy.
 
 \begin{table}[H]
 \centering
-\caption{Phase 2 Data Coverage and Portfolio Definitions}
+\caption{Data Coverage and Portfolio Definitions}
 \label{tab:data-coverage}
 \scriptsize
 \begin{tabular}{p{3.3cm}p{5.4cm}p{5.4cm}}
@@ -78,7 +78,7 @@ Object & Definition & Sample or Role\\
 \midrule
 Growth basket $G$ & Equal-weight QQQ, XLK, VGT, SPYG, VUG & Technology and growth equity exposure.\\
 Defensive basket $D$ & Equal-weight SCHD, VYM, VTV, FDVV, COWZ & Dividend, value, quality, and cash-flow tilted equity exposure.\\
-Risky sleeve $R$ & $0.5G+0.5D$ & Static 10-ETF equal-weight risky pool used in every Phase 2 comparison.\\
+Risky sleeve $R$ & $0.5G+0.5D$ & Static 10-ETF equal-weight risky pool used in every cash-overlay comparison.\\
 Cash sleeve $C$ & Contemporaneous cash/risk-free return & Interest-bearing cash benchmark; cash yield enters both returns and state variables.\\
 Feature panel & 2017-06-28--2026-04-30, 2222 trading days & Shared state panel used by slow-tail and V-shape modules.\\
 Main OOS window & 2018-06-28 requested start, realized from first valid 63-day test block & Walk-forward parameter re-selection.\\
@@ -91,11 +91,11 @@ All strategy backtests apply a 10bp one-way transaction cost unless otherwise st
 
 \subsection{Raw State Variables}
 
-The state panel is built from observable prices, yields, and spread proxies. ETF returns use adjusted daily close data. Treasury and credit-yield variables enter in percentage-point units before standardization. VIX variables enter either as rolling percentiles or percentage changes, and credit-risk proxies use both cash-bond yield spreads and ETF relative returns. The risky-sleeve variables are rebuilt from the static $R$ definition in this paper, so no Phase 1 score, Phase 1 state, or Phase 1 dynamic weight enters the Phase 2 component panel.
+The state panel is built from observable prices, yields, and spread proxies. ETF returns use adjusted daily close data. Treasury and credit-yield variables enter in percentage-point units before standardization. VIX variables enter either as rolling percentiles or percentage changes, and credit-risk proxies use both cash-bond yield spreads and ETF relative returns. The risky-sleeve variables are rebuilt from the static $R$ definition in this paper, so no companion style-timing score, state, or dynamic $G/D$ weight enters the cash-overlay component panel.
 
 \begin{table}[H]
 \centering
-\caption{Raw State Variables Used in Phase 2 Components}
+\caption{Raw State Variables Used in Cash-Overlay Components}
 \label{tab:raw-state-variables}
 \scriptsize
 \begin{tabular}{p{3.2cm}p{5.5cm}p{5.4cm}}
@@ -184,7 +184,7 @@ The V-shape grid has 216 configurations:
 \end{equation}
 The material threshold is fixed at 30\% in both grids. Entry to cash is immediate for V-shape and economically immediate for slow-tail because the target cash weight is used once it is material. Re-entry to $R$ is smoothed with $\eta_{exit}=0.25$.
 
-The grid objective is deliberately multi-criteria. A pure CAGR sort would choose overly aggressive rules that fail the risk-management purpose of Phase 2. A pure drawdown sort would over-allocate to cash. The selection score ranks configurations by return, drawdown, Calmar, event performance, turnover, and average cash use. The exact weights differ by module because the slow-tail module is a compensation filter and the V-shape module is a crash brake, but both penalize high turnover and unnecessary cash exposure.
+The grid objective is deliberately multi-criteria. A pure CAGR sort would choose overly aggressive rules that fail the risk-management purpose of the cash overlay. A pure drawdown sort would over-allocate to cash. The selection score ranks configurations by return, drawdown, Calmar, event performance, turnover, and average cash use. The exact weights differ by module because the slow-tail module is a compensation filter and the V-shape module is a crash brake, but both penalize high turnover and unnecessary cash exposure.
 
 \begin{table}[H]
 \centering
@@ -231,7 +231,7 @@ The selected-weight comparison is best read as a fitted economic map rather than
 
 \subsection{Policy Construction}
 
-The slow-tail filter targets regimes in which historical analogues suggest weak future $R-C$ compensation. Its construction follows the same logic as the Phase 1 smooth-score section: raw variables are first signed, then converted into smooth continuous intensities, then combined into economically interpretable interactions.
+The slow-tail filter targets regimes in which historical analogues suggest weak future $R-C$ compensation. Its construction follows the same continuous-score discipline as \cite{xiong2026continuous}: raw variables are first signed, then converted into smooth continuous intensities, then combined into economically interpretable interactions.
 
 Let $CS_t=BAA_t-AAA_t$ denote the Moody's credit spread. The signed smooth intensities are
 \begin{align}
@@ -652,7 +652,7 @@ The cash-weight path makes the mechanics behind the combined equity curve explic
 
 \section{Rolling Start-Date Sensitivity}
 
-Phase 1 reports start-date sensitivity because a single OOS start can hide dependence on block boundaries. The same diagnostic is repeated here. For each requested start date, the two component policies reselect the full score and position-parameter vector in each 63-trading-day OOS block. The rolling version uses the most recent 756 trading days as the training window. The max-cash combination is then rebuilt from those two component OOS weight paths.
+The companion style-timing study reports start-date sensitivity because a single OOS start can hide dependence on block boundaries \cite{xiong2026continuous}. The same diagnostic is repeated here. For each requested start date, the two component policies reselect the full score and position-parameter vector in each 63-trading-day OOS block. The rolling version uses the most recent 756 trading days as the training window. The max-cash combination is then rebuilt from those two component OOS weight paths.
 
 The rolling result is economically useful but less uniform than the expanding result. Across requested starts from 2018 through 2020, rolling max-cash improves both CAGR and maximum drawdown relative to 100\% $R$. On the 2022-only requested start, it still improves maximum drawdown by 6.89 percentage points but gives up 0.60 percentage points of CAGR. This is consistent with a short training window that becomes more defensive after the 2022 stress regime.
 
@@ -712,7 +712,7 @@ Putting all rolling variants on the same post-2022 evaluation window isolates th
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{phase2_rolling_start_date_cagr_bar.png}
+\includegraphics[width=0.98\textwidth]{rolling_start_date_cagr_bar.png}
 \caption{Rolling Start-Date Sensitivity: Start-to-End CAGR}
 \label{fig:rolling-start-bar}
 \end{figure}
@@ -721,7 +721,7 @@ The rolling start-to-end CAGR comparison is visually asymmetric. The rolling max
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{phase2_rolling_common_window_equity_curves.png}
+\includegraphics[width=0.98\textwidth]{rolling_common_window_equity_curves.png}
 \caption{Rolling Start-Date Variants on the Post-2022 Common Window}
 \label{fig:rolling-common-equity}
 \end{figure}
@@ -730,7 +730,7 @@ Rebasing all rolling requested-start variants on the same post-2022 window remov
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{phase2_rolling_common_window_cagr.png}
+\includegraphics[width=0.98\textwidth]{rolling_common_window_cagr.png}
 \caption{Rolling Common-Window CAGR Sensitivity}
 \label{fig:rolling-common-cagr}
 \end{figure}
@@ -799,7 +799,7 @@ On the post-2022 common window, expanding selection is less sensitive to the req
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{phase2_expanding_start_date_cagr_bar.png}
+\includegraphics[width=0.98\textwidth]{expanding_start_date_cagr_bar.png}
 \caption{Expanding Start-Date Sensitivity: Start-to-End CAGR}
 \label{fig:expanding-start-bar}
 \end{figure}
@@ -808,7 +808,7 @@ The stronger start-date result is also visible graphically. Expanding max-cash o
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{phase2_expanding_common_window_equity_curves.png}
+\includegraphics[width=0.98\textwidth]{expanding_common_window_equity_curves.png}
 \caption{Expanding Start-Date Variants on the Post-2022 Common Window}
 \label{fig:expanding-common-equity}
 \end{figure}
@@ -817,12 +817,12 @@ On the common post-2022 window, the expanding variants cluster tightly. This pat
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{phase2_expanding_common_window_cagr.png}
+\includegraphics[width=0.98\textwidth]{expanding_common_window_cagr.png}
 \caption{Expanding Common-Window CAGR Sensitivity}
 \label{fig:expanding-common-cagr}
 \end{figure}
 
-The common-window CAGR comparison gives the same conclusion in a more compact form. Expanding selection remains positive versus 100\% $R$ across all requested starts in the post-2022 window (Figure~\ref{fig:expanding-common-cagr}). This supports using expanding selection as the cleaner Phase 2 validation baseline.
+The common-window CAGR comparison gives the same conclusion in a more compact form. Expanding selection remains positive versus 100\% $R$ across all requested starts in the post-2022 window (Figure~\ref{fig:expanding-common-cagr}). This supports using expanding selection as the cleaner validation baseline for the cash-overlay setting.
 
 \section{Economic Interpretation and Limitations}
 
@@ -851,7 +851,7 @@ R^{R-C}_{t,t+h}=\alpha_h+\beta_h x_t+\epsilon_{t,h},\qquad h\in\{21,63,126\}.
 \end{equation}
 The coefficient sign, HAC $t$-value, non-overlapping 63-day coefficient, and multi-horizon direction are all reviewed. Interactions are included only when they have an economic interpretation. For example, a credit-panic term must combine market stress with credit deterioration; a low-compensation term must combine cash attractiveness, risky-sleeve strength, or low-volatility conditions that plausibly indicate limited incremental reward for staying fully in $R$.
 
-The gate is intentionally weaker than a publication-grade multiple-testing claim. A variable can be retained as a component even when one diagnostic is mixed if the economic role is clear and the component improves portfolio behavior inside a continuous score. Conversely, a statistically strong variable is not automatically retained if it duplicates another signal, has poor coverage, or maps poorly into an implementable cash weight. This follows the Phase 1 workflow: statistical screens narrow the candidate set, while walk-forward policy performance determines whether the candidate survives as a tradable module.
+The gate is intentionally weaker than a publication-grade multiple-testing claim. A variable can be retained as a component even when one diagnostic is mixed if the economic role is clear and the component improves portfolio behavior inside a continuous score. Conversely, a statistically strong variable is not automatically retained if it duplicates another signal, has poor coverage, or maps poorly into an implementable cash weight. This follows the workflow of the companion style-timing study \cite{xiong2026continuous}: statistical screens narrow the candidate set, while walk-forward policy performance determines whether the candidate survives as a tradable module.
 
 \subsection{Slow-Tail Component Sets}
 
@@ -1317,6 +1317,11 @@ A comprehensive look at the empirical performance of equity premium prediction.
 Hansen, P. R. 2005.
 A test for superior predictive ability.
 \emph{Journal of Business and Economic Statistics} 23(4): 365--380.
+
+\bibitem[Xiong(2026)]{xiong2026continuous}
+Xiong, Z. 2026.
+Continuous timing signals for growth--defensive style allocation: Factor attribution, risk matching, and out-of-sample evidence.
+Working paper.
 
 \bibitem[White(2000)]{white2000reality}
 White, H. 2000.

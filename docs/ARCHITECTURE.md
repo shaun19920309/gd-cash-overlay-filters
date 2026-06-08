@@ -1,6 +1,6 @@
 # Architecture
 
-Phase 2 is implemented as a modular R/C allocation stack.
+The method is implemented as a modular R/C allocation stack.
 
 ## Layer 1: Independent Mode Engines
 

@@ -1,4 +1,4 @@
-# Cash-Overlay Paper: Static G/D Risk Sleeve vs Cash
+# G/D Cash-Overlay Paper: Static Risk Sleeve vs Cash
 
 This directory contains the rewritten LaTeX paper for the static growth--defensive risky-sleeve cash-overlay experiment.
 

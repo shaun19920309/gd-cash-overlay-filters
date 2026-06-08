@@ -1,6 +1,6 @@
-# Phase 2 Modular R/C Cash Filters
+# G/D Cash Overlay Filters
 
-This repository packages the Phase 2 empirical method for a second-layer allocation problem:
+This repository packages an empirical method for a second-layer allocation problem:
 
 ```text
 R = 50% G + 50% D
@@ -22,7 +22,7 @@ src/phase2_cash_filters/
 
 data/
   phase1/            # minimal Phase 1 input needed to rebuild equal-weight G/D R
-  phase2/            # packaged Phase 2 results and reproducibility outputs
+  phase2/            # packaged empirical results and reproducibility outputs
 
 paper/
   phase2_rc_modular_cash_filters/

@@ -8,13 +8,13 @@ The package includes the minimal Phase 1 feature panel required to reconstruct t
 data/phase1/smooth_score_policy_v1/inputs/smooth_score_policy_v1_feature_panel.csv
 ```
 
-The Phase 2 risky sleeve is:
+The risky sleeve is:
 
 ```text
 R = 0.5 * G + 0.5 * D
 ```
 
-The scripts merge this return panel into the Phase 2 state panels and compute R-C labels.
+The scripts merge this return panel into the state panels and compute R-C labels.
 
 ## Mode Feature Panels
 

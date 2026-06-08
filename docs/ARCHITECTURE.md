@@ -36,6 +36,6 @@ combined_r_weight = min(slow_tail_r_weight, vshape_r_weight)
 
 This means a defensive mode can only increase cash relative to another mode, and recovery is governed by the more conservative remaining cash allocation.
 
-## Layer 3: Paper And Diagnostics
+## Layer 3: Diagnostics Artifacts
 
-The paper scripts read packaged mode and combination outputs and regenerate the publication tables and figures.  They are intentionally separate from strategy engines so report generation cannot change backtest logic.
+Mode and combination engines write diagnostics under `data/phase2/<module>/reports` and `data/phase2/<module>/tables`.  These artifacts are kept separate from strategy engines so downstream analysis can inspect results without changing backtest logic.

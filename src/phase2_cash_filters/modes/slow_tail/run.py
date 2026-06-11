@@ -12,6 +12,7 @@ least 30%; entry to C is immediate, while re-entry to R is smoothed.
 from __future__ import annotations
 
 import math
+import sys
 import warnings
 from pathlib import Path
 
@@ -78,6 +79,10 @@ COMPONENTS = {
 }
 
 ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "src"))
+
+from phase2_cash_filters.risk_sleeves import load_qqq_schd_divo_risk_sleeve
+
 OUT_DIR = ROOT / "data" / "phase2" / "rc_slow_tail_continuous_material_smooth_reentry_policy_v1"
 INPUT_DIR = OUT_DIR / "inputs"
 TABLE_DIR = OUT_DIR / "tables"
@@ -173,16 +178,14 @@ def clean_old_derived_columns(panel: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_independent_r_panel(panel: pd.DataFrame) -> pd.DataFrame:
-    """Use a static 50/50 G/D risky sleeve, independent of Phase 1 weights."""
+    """Use a static 50/50 G/D risky sleeve with G=QQQ and D=50/50 SCHD/DIVO."""
     out = clean_old_derived_columns(panel)
-    phase1 = pd.read_csv(
-        PHASE1_FEATURE_PANEL_PATH,
-        encoding="utf-8-sig",
-        parse_dates=["date"],
-        usecols=["date", "g_return", "d_return"],
-    )
-    out = out.drop(columns=[c for c in ("g_return", "d_return") if c in out.columns], errors="ignore")
-    out = out.merge(phase1, on="date", how="left")
+    sleeve = load_qqq_schd_divo_risk_sleeve(ROOT)
+    return_cols = ("qqq_return", "schd_return", "divo_return", "g_return", "d_return", "r_return")
+    out = out.drop(columns=[c for c in return_cols if c in out.columns], errors="ignore")
+    out = out.merge(sleeve[["date", *return_cols]], on="date", how="left")
+    out["g_return"] = out["qqq_return"].astype(float)
+    out["d_return"] = 0.5 * out["schd_return"].astype(float) + 0.5 * out["divo_return"].astype(float)
     out["r_return"] = 0.5 * out["g_return"].astype(float) + 0.5 * out["d_return"].astype(float)
     out["rc_return"] = out["r_return"] - out["c_return_rf"].astype(float)
     out["r_drawdown"] = drawdown_series(out["r_return"])

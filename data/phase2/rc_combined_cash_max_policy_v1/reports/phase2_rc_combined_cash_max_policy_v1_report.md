@@ -62,6 +62,12 @@
 
 This check combines each sub-strategy's walk-forward OOS weights, not the full-sample selected weights.
 
+Wealth-curve figures compare the selected full-common result and the stricter OOS expanding/rolling combinations against the same baselines.
+
+- Selected full common window: `data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_selected_full_common_wealth_curves.png`
+- Main OOS expanding/rolling versus baselines: `data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_main_oos_expanding_rolling_baseline_wealth_curves.png`
+- Post-2022 OOS expanding/rolling versus baselines: `data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_post2022_oos_expanding_rolling_baseline_wealth_curves.png`
+
 | oos_window | validation_mode | method | start_date | end_date | n_days | cagr | cagr_diff_vs_100_r | max_drawdown | mdd_improvement_vs_100_r | annual_turnover | avg_cash_weight | max_cash_weight | final_wealth |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | main_oos | expanding | combined_oos_max_cash | 2019-07-01 | 2026-04-30 | 1718.00 | 16.68% | -0.74% | -22.03% | 7.59% | 494.62% | 13.47% | 99.98% | 2.86 |
@@ -90,3 +96,6 @@ This check combines each sub-strategy's walk-forward OOS weights, not the full-s
 - Trigger overlap: `data/phase2/rc_combined_cash_max_policy_v1/tables/phase2_rc_combined_cash_max_policy_v1_trigger_overlap.csv`
 - OOS combined daily returns: `data/phase2/rc_combined_cash_max_policy_v1/tables/phase2_rc_combined_cash_max_policy_v1_oos_from_substrategy_oos_weights_daily_returns.csv`
 - OOS combined summary: `data/phase2/rc_combined_cash_max_policy_v1/tables/phase2_rc_combined_cash_max_policy_v1_oos_from_substrategy_oos_weights_summary.csv`
+- Selected full-common wealth curves: `data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_selected_full_common_wealth_curves.png`
+- Main OOS expanding/rolling wealth curves: `data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_main_oos_expanding_rolling_baseline_wealth_curves.png`
+- Post-2022 OOS expanding/rolling wealth curves: `data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_post2022_oos_expanding_rolling_baseline_wealth_curves.png`

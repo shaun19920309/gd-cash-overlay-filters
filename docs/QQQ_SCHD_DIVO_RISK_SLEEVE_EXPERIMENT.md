@@ -102,6 +102,10 @@ Main window aligned to 2018-06-28:
 | Combined max-cash | 19.57% | -16.37% | +2.87pp | +13.25pp |
 | 100% R | 16.70% | -29.62% | 0.00pp | 0.00pp |
 
+Selected-weight wealth curve:
+
+`data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_selected_full_common_wealth_curves.png`
+
 Trigger overlap on the full common window:
 
 | Bucket | Days | Share | Avg Combined Cash |
@@ -124,6 +128,10 @@ Main OOS window: 2019-07-01 to 2026-04-30.
 | Rolling | Combined OOS max-cash | 16.37% | -20.94% | 15.78% | -1.06pp | +8.68pp |
 | Rolling | 100% R | 17.42% | -29.62% | 0.00% | 0.00pp | 0.00pp |
 
+Main OOS expanding/rolling wealth curve versus baselines:
+
+`data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_main_oos_expanding_rolling_baseline_wealth_curves.png`
+
 Post-2022 OOS window: 2022-01-03 to 2026-04-30.
 
 | Mode | Method | CAGR | Max Drawdown | Avg Cash | CAGR Diff | MDD Improvement |
@@ -132,6 +140,10 @@ Post-2022 OOS window: 2022-01-03 to 2026-04-30.
 | Expanding | 100% R | 11.63% | -24.22% | 0.00% | 0.00pp | 0.00pp |
 | Rolling | Combined OOS max-cash | 11.06% | -15.44% | 21.65% | -0.57pp | +8.78pp |
 | Rolling | 100% R | 11.63% | -24.22% | 0.00% | 0.00pp | 0.00pp |
+
+Post-2022 OOS expanding/rolling wealth curve versus baselines:
+
+`data/phase2/rc_combined_cash_max_policy_v1/plots/phase2_rc_combined_cash_max_policy_v1_post2022_oos_expanding_rolling_baseline_wealth_curves.png`
 
 ## Conclusion
 

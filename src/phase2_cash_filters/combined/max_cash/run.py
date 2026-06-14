@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Combine the two archived Phase 2 R-C cash filters by taking max cash weight.
+"""Combine the original ETF V-shape brake and direct slow-tail brake.
 
 The combined branch does not rescreen variables or reselect parameters. It
 reads the selected daily weights from:
@@ -21,12 +21,8 @@ with the same one-way R/C turnover cost convention:
 from __future__ import annotations
 
 import math
-import os
 from pathlib import Path
 
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
-
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -36,18 +32,17 @@ PRIMARY_COST_BPS = 10
 ACTIVE_THRESHOLD = 0.01
 
 ROOT = Path(__file__).resolve().parents[4]
-OUT_DIR = ROOT / "data" / "phase2" / "rc_combined_cash_max_policy_v1"
+OUT_DIR = ROOT / "data" / "phase2" / "rc_direct_slow_tail_vshape_combined_cash_max_etf_v1"
 TABLE_DIR = OUT_DIR / "tables"
-PLOT_DIR = OUT_DIR / "plots"
 REPORT_DIR = OUT_DIR / "reports"
 
-SLOW_DIR = ROOT / "data" / "phase2" / "rc_slow_tail_continuous_material_smooth_reentry_policy_v1"
+SLOW_DIR = ROOT / "data" / "phase2" / "rc_direct_slow_tail_compensation_brake_etf_v1"
 VSHAPE_DIR = ROOT / "data" / "phase2" / "rc_vshape_smooth_brake_material_policy_v1"
 
 SLOW_DAILY_PATH = (
     SLOW_DIR
     / "tables"
-    / "phase2_rc_slow_tail_continuous_material_smooth_reentry_policy_v1_selected_daily_returns.csv"
+    / "phase2_rc_direct_slow_tail_compensation_brake_etf_v1_selected_daily_returns.csv"
 )
 VSHAPE_DAILY_PATH = (
     VSHAPE_DIR
@@ -57,7 +52,7 @@ VSHAPE_DAILY_PATH = (
 SLOW_OOS_PATH = (
     SLOW_DIR
     / "tables"
-    / "phase2_rc_slow_tail_continuous_material_smooth_reentry_policy_v1_oos_returns.csv"
+    / "phase2_rc_direct_slow_tail_compensation_brake_etf_v1_oos_returns.csv"
 )
 VSHAPE_OOS_PATH = (
     VSHAPE_DIR
@@ -67,7 +62,7 @@ VSHAPE_OOS_PATH = (
 SLOW_POST2022_OOS_PATH = (
     SLOW_DIR
     / "tables"
-    / "phase2_rc_slow_tail_continuous_material_smooth_reentry_policy_v1_post2022_oos_returns.csv"
+    / "phase2_rc_direct_slow_tail_compensation_brake_etf_v1_post2022_oos_returns.csv"
 )
 VSHAPE_POST2022_OOS_PATH = (
     VSHAPE_DIR
@@ -76,15 +71,8 @@ VSHAPE_POST2022_OOS_PATH = (
 )
 
 
-def repo_path(path: Path) -> str:
-    try:
-        return path.resolve().relative_to(ROOT.resolve()).as_posix()
-    except ValueError:
-        return path.as_posix()
-
-
 def ensure_dirs() -> None:
-    for path in (TABLE_DIR, PLOT_DIR, REPORT_DIR):
+    for path in (TABLE_DIR, REPORT_DIR):
         path.mkdir(parents=True, exist_ok=True)
 
 
@@ -155,6 +143,10 @@ def compute_strategy_frame(
 
 def read_inputs() -> pd.DataFrame:
     slow = pd.read_csv(SLOW_DAILY_PATH, encoding="utf-8-sig", parse_dates=["date"])
+    slow = slow[
+        slow["validation_label"].eq("Direct slow-tail")
+        & slow["cost_bps"].eq(PRIMARY_COST_BPS)
+    ].copy()
     vshape = pd.read_csv(VSHAPE_DAILY_PATH, encoding="utf-8-sig", parse_dates=["date"])
     vshape = vshape[vshape["cost_bps"].eq(PRIMARY_COST_BPS)].copy()
 
@@ -235,113 +227,6 @@ def build_group_summary(daily: pd.DataFrame, group_cols: list[str]) -> pd.DataFr
         out.loc[mask, "cagr_diff_vs_100_r"] = out.loc[mask, "cagr"] - bench_cagr
         out.loc[mask, "mdd_improvement_vs_100_r"] = out.loc[mask, "max_drawdown"] - bench_mdd
     return out
-
-
-def wealth_curve(group: pd.DataFrame) -> pd.Series:
-    data = group.sort_values("date")
-    return (1.0 + data["net_return"].fillna(0.0)).cumprod()
-
-
-def save_wealth_curve_plot(
-    data: pd.DataFrame,
-    *,
-    title: str,
-    output_name: str,
-    methods: list[str],
-    labels: dict[str, str],
-    filters: dict[str, str] | None = None,
-) -> None:
-    plot_data = data.copy()
-    filters = filters or {}
-    for col, value in filters.items():
-        plot_data = plot_data[plot_data[col].eq(value)]
-
-    plt.figure(figsize=(12, 6))
-    for method in methods:
-        sub = plot_data[plot_data["method"].eq(method)].sort_values("date")
-        if sub.empty:
-            continue
-        plt.plot(sub["date"], wealth_curve(sub), label=labels.get(method, method), linewidth=2.0)
-
-    plt.title(title)
-    plt.xlabel("Date")
-    plt.ylabel("Wealth, rebased to 1")
-    plt.grid(True, alpha=0.25)
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(PLOT_DIR / output_name, dpi=180)
-    plt.close()
-
-
-def build_wealth_curve_plots(daily: pd.DataFrame, oos_daily: pd.DataFrame) -> None:
-    selected_methods = [
-        "combined_max_cash",
-        "slow_tail_recomputed",
-        "vshape_recomputed",
-        "benchmark_100_r",
-        "benchmark_50_50_rc",
-        "benchmark_100_c",
-    ]
-    selected_labels = {
-        "combined_max_cash": "Combined max-cash",
-        "slow_tail_recomputed": "Slow-tail",
-        "vshape_recomputed": "V-shape",
-        "benchmark_100_r": "100% R",
-        "benchmark_50_50_rc": "50/50 R-C",
-        "benchmark_100_c": "100% C",
-    }
-    save_wealth_curve_plot(
-        daily,
-        title="Selected-weight full common window: combined filters vs baselines",
-        output_name="phase2_rc_combined_cash_max_policy_v1_selected_full_common_wealth_curves.png",
-        methods=selected_methods,
-        labels=selected_labels,
-    )
-
-    oos_baseline = oos_daily[
-        (oos_daily["validation_mode"].eq("expanding"))
-        & (oos_daily["method"].isin(["benchmark_100_r", "benchmark_50_50_rc", "benchmark_100_c"]))
-    ].copy()
-    oos_compare = pd.concat(
-        [
-            oos_daily[
-                oos_daily["method"].eq("combined_oos_max_cash")
-                & oos_daily["validation_mode"].isin(["expanding", "rolling"])
-            ].assign(method=lambda x: "combined_" + x["validation_mode"]),
-            oos_baseline,
-        ],
-        ignore_index=True,
-    )
-    oos_methods = [
-        "combined_expanding",
-        "combined_rolling",
-        "benchmark_100_r",
-        "benchmark_50_50_rc",
-        "benchmark_100_c",
-    ]
-    oos_labels = {
-        "combined_expanding": "Combined OOS expanding",
-        "combined_rolling": "Combined OOS rolling",
-        "benchmark_100_r": "100% R",
-        "benchmark_50_50_rc": "50/50 R-C",
-        "benchmark_100_c": "100% C",
-    }
-    save_wealth_curve_plot(
-        oos_compare,
-        title="Main OOS full window: expanding/rolling combined filters vs baselines",
-        output_name="phase2_rc_combined_cash_max_policy_v1_main_oos_expanding_rolling_baseline_wealth_curves.png",
-        methods=oos_methods,
-        labels=oos_labels,
-        filters={"oos_window": "main_oos"},
-    )
-    save_wealth_curve_plot(
-        oos_compare,
-        title="Post-2022 OOS window: expanding/rolling combined filters vs baselines",
-        output_name="phase2_rc_combined_cash_max_policy_v1_post2022_oos_expanding_rolling_baseline_wealth_curves.png",
-        methods=oos_methods,
-        labels=oos_labels,
-        filters={"oos_window": "post2022_oos"},
-    )
 
 
 def build_period_summary(daily: pd.DataFrame) -> pd.DataFrame:
@@ -590,12 +475,12 @@ def write_report(
         & period_summary["method"].isin(["combined_max_cash", "benchmark_100_r", "slow_tail_recomputed", "vshape_recomputed"])
     ].copy()
     lines = [
-        "# Phase 2 R-C Combined Cash-Max Policy v1",
+        "# Original ETF R/C Combined Cash-Max Overlay v1",
         "",
         "## 1. Rule",
         "",
-        "- Risky sleeve definition: `R_return = 0.5 * G_equal_weight_return + 0.5 * D_equal_weight_return`; no Phase 1 dynamic G/D weight is used.",
-        "- This branch combines the already selected slow-tail and V-shape Phase 2 R-C filters.",
+        "- Risky sleeve definition: `R_return = 0.5 * G_equal_weight_return + 0.5 * D_equal_weight_return`; no dynamic G/D allocation weight is used.",
+        "- This branch combines the already selected direct slow-tail compensation brake and V-shape crash brake.",
         "- It does not rescreen variables or reselect parameters.",
         "- Daily combined cash is `max(slow_tail_cash, vshape_cash)`.",
         "- Daily combined R weight is `min(slow_tail_R, vshape_R)`.",
@@ -614,16 +499,6 @@ def write_report(
         "This check combines each sub-strategy's walk-forward OOS weights, not the full-sample selected weights."
     )
     lines.append("")
-    lines.extend(
-        [
-            "Wealth-curve figures compare the selected full-common result and the stricter OOS expanding/rolling combinations against the same baselines.",
-            "",
-            f"- Selected full common window: `{repo_path(PLOT_DIR / 'phase2_rc_combined_cash_max_policy_v1_selected_full_common_wealth_curves.png')}`",
-            f"- Main OOS expanding/rolling versus baselines: `{repo_path(PLOT_DIR / 'phase2_rc_combined_cash_max_policy_v1_main_oos_expanding_rolling_baseline_wealth_curves.png')}`",
-            f"- Post-2022 OOS expanding/rolling versus baselines: `{repo_path(PLOT_DIR / 'phase2_rc_combined_cash_max_policy_v1_post2022_oos_expanding_rolling_baseline_wealth_curves.png')}`",
-            "",
-        ]
-    )
     oos_view = oos_summary[
         oos_summary["method"].isin(
             [
@@ -640,16 +515,13 @@ def write_report(
             "",
             "## 6. Output Files",
             "",
-            f"- Daily returns: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_daily_returns.csv')}`",
-            f"- Common signal panel: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_signal_panel.csv')}`",
-            f"- Summary: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_summary.csv')}`",
-            f"- Period summary: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_period_summary.csv')}`",
-            f"- Trigger overlap: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_trigger_overlap.csv')}`",
-            f"- OOS combined daily returns: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_oos_from_substrategy_oos_weights_daily_returns.csv')}`",
-            f"- OOS combined summary: `{repo_path(TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_oos_from_substrategy_oos_weights_summary.csv')}`",
-            f"- Selected full-common wealth curves: `{repo_path(PLOT_DIR / 'phase2_rc_combined_cash_max_policy_v1_selected_full_common_wealth_curves.png')}`",
-            f"- Main OOS expanding/rolling wealth curves: `{repo_path(PLOT_DIR / 'phase2_rc_combined_cash_max_policy_v1_main_oos_expanding_rolling_baseline_wealth_curves.png')}`",
-            f"- Post-2022 OOS expanding/rolling wealth curves: `{repo_path(PLOT_DIR / 'phase2_rc_combined_cash_max_policy_v1_post2022_oos_expanding_rolling_baseline_wealth_curves.png')}`",
+            f"- Daily returns: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_daily_returns.csv'}`",
+            f"- Common signal panel: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_signal_panel.csv'}`",
+            f"- Summary: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_summary.csv'}`",
+            f"- Period summary: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_period_summary.csv'}`",
+            f"- Trigger overlap: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_trigger_overlap.csv'}`",
+            f"- OOS combined daily returns: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_oos_from_substrategy_oos_weights_daily_returns.csv'}`",
+            f"- OOS combined summary: `{TABLE_DIR / 'phase2_rc_combined_cash_max_policy_v1_oos_from_substrategy_oos_weights_summary.csv'}`",
         ]
     )
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -690,7 +562,6 @@ def main() -> None:
         index=False,
         encoding="utf-8-sig",
     )
-    build_wealth_curve_plots(daily, oos_daily)
     write_report(summary, period_summary, overlap, oos_summary)
 
     combined = summary[summary["method"].eq("combined_max_cash")].iloc[0]
@@ -700,7 +571,7 @@ def main() -> None:
     print(f"100% R CAGR: {bench['cagr']:.4%}")
     print(f"Combined MDD: {combined['max_drawdown']:.4%}")
     print(f"100% R MDD: {bench['max_drawdown']:.4%}")
-    print(f"Report: {repo_path(REPORT_DIR / 'phase2_rc_combined_cash_max_policy_v1_report.md')}")
+    print(f"Report: {REPORT_DIR / 'phase2_rc_combined_cash_max_policy_v1_report.md'}")
 
 
 if __name__ == "__main__":

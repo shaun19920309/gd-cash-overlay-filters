@@ -1,1 +1,1 @@
-"""V-shape crash-brake filter mode."""
+"""V-shape crash-brake cash filter."""

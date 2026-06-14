@@ -1,1 +1,1 @@
-"""Slow-tail cash-compensation filter mode."""
+"""Slow-tail compensation cash filter."""

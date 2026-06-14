@@ -1,5 +1,3 @@
-"""Phase 2 modular R/C cash-filter experiments."""
+"""Modular R/C cash overlay filters for the G/D risky sleeve."""
 
-__all__ = ["__version__"]
-
-__version__ = "0.1.0"
+__all__ = []

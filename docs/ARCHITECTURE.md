@@ -1,41 +1,32 @@
 # Architecture
 
-The method is implemented as a modular R/C allocation stack.
+The package separates mode-level signal construction from the final combination
+rule.
 
-## Layer 1: Independent Mode Engines
+## Components
 
-Each mode owns its feature construction, parameter grid, walk-forward selection, backtest, diagnostics, and report output.
+`src/phase2_cash_filters/modes/slow_tail/run.py`
 
-Current modes:
+- Builds the independent risky sleeve from `g_return` and `d_return`.
+- Constructs slow compensation and rate-path components from the state panel.
+- Runs selected full-sample, expanding OOS, rolling OOS, and post-2022 OOS
+  tests.
 
-- `slow_tail`: slow deterioration and low-compensation cash filter.
-- `vshape`: fast crash-brake and re-entry filter.
+`src/phase2_cash_filters/modes/vshape/run.py`
 
-Mode engines write their artifacts under:
+- Builds continuous V-shape brake and re-entry components.
+- Runs full-sample selection and walk-forward validation.
+- Produces selected daily weights, OOS weights, event diagnostics, and plots.
 
-```text
-data/phase2/<mode_name>/
-  inputs/
-  tables/
-  plots/
-  reports/
-```
+`src/phase2_cash_filters/combined/max_cash/run.py`
 
-The expected selected daily table includes at least `date`, `r_weight`, `cash_weight`, `r_return`, `cash_return`, and a strategy return column.
+- Reads the selected/OOS weights from both modes.
+- Recomputes returns on common trading windows.
+- Uses `combined_cash_weight = max(slow_cash_weight, vshape_cash_weight)`.
 
-## Layer 2: Combination Engines
+## Design Rule
 
-Combination engines consume mode-level outputs.  They should not rescreen variables, rebuild mode scores, or modify mode parameters.
-
-The current `max_cash` combiner implements:
-
-```text
-combined_cash_weight = max(slow_tail_cash_weight, vshape_cash_weight)
-combined_r_weight = min(slow_tail_r_weight, vshape_r_weight)
-```
-
-This means a defensive mode can only increase cash relative to another mode, and recovery is governed by the more conservative remaining cash allocation.
-
-## Layer 3: Diagnostics Artifacts
-
-Mode and combination engines write diagnostics under `data/phase2/<module>/reports` and `data/phase2/<module>/tables`.  These artifacts are kept separate from strategy engines so downstream analysis can inspect results without changing backtest logic.
+The combined layer does not screen features or fit a new score. It only
+aggregates cash weights produced by independent modules. This keeps future
+extensions simple: a new mode can be added by writing selected daily weights
+with the same basic schema.

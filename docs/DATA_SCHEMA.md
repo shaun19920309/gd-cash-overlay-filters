@@ -1,47 +1,58 @@
 # Data Schema
 
-## Core Return Inputs
+The package expects local input data and writes regenerated outputs under
+`data/phase2`.
 
-The package includes the minimal Phase 1 feature panel required to reconstruct the independent risky sleeve:
+## Required Input Files
 
-```text
-data/phase1/smooth_score_policy_v1/inputs/smooth_score_policy_v1_feature_panel.csv
-```
+`data/phase2/source_state_panel/inputs/phase2_rc_state_panel.csv`
 
-The risky sleeve is:
-
-```text
-R = 0.5 * G + 0.5 * D
-```
-
-The scripts merge this return panel into the state panels and compute R-C labels.
-
-## Mode Feature Panels
-
-Mode feature panels are stored in:
-
-```text
-data/phase2/rc_slow_tail_continuous_material_smooth_reentry_policy_v1/inputs/
-data/phase2/rc_vshape_smooth_brake_material_policy_v1/inputs/
-```
-
-These panels include state variables, expanding z-score components, interaction terms, future R-C labels, and realized return columns used by the strategy code.
-
-## Daily Strategy Outputs
-
-Mode and combined daily outputs include:
+Required columns include:
 
 ```text
 date
-validation_label or strategy label
-r_return
-cash_return
-r_weight
-cash_weight
-gross_return
-turnover
-cost
-net_return
+c_return_rf
+cash_yield_ann
+cash_yield_change_21d
+tnx_change_21d
+yield_curve_10y_3m
+r_drawdown
+vix_percentile_756d
+vix_change_21d
+hyg_shy_rel_21d
+baa_aaa_change_21d
+r_trailing_63d
+r_trailing_126d
+r_vol_63d
 ```
 
-The exact set of columns differs slightly by mode because each mode keeps its own diagnostics.
+`data/phase1/smooth_score_policy_v1/inputs/smooth_score_policy_v1_feature_panel.csv`
+
+Required columns:
+
+```text
+date
+g_return
+d_return
+```
+
+The scripts recompute:
+
+```text
+r_return = 0.5 * g_return + 0.5 * d_return
+rc_return = r_return - c_return_rf
+```
+
+## Generated Output
+
+Each mode writes:
+
+```text
+inputs/
+tables/
+plots/
+reports/
+```
+
+These outputs are generated artifacts and are intentionally excluded from the
+code package by default.

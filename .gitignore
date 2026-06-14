@@ -3,8 +3,20 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+*.zip
 *.aux
 *.log
 *.out
 *.toc
 *.synctex.gz
+
+# Local data and regenerated empirical outputs.
+data/**/*.csv
+data/**/*.png
+data/**/*.pdf
+data/**/*.md
+!data/**/.gitkeep
+
+# Paper artifacts are intentionally not part of this code package.
+paper/
+*.pdf

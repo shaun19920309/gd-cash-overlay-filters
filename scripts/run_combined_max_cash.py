@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the max-cash combination layer."""
+"""Run the max-cash combination layer after both mode outputs exist."""
 
 from __future__ import annotations
 

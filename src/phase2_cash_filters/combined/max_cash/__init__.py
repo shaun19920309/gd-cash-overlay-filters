@@ -1,1 +1,1 @@
-"""Max-cash combination layer."""
+"""Max-cash combination rule."""

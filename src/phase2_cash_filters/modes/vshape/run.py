@@ -20,21 +20,18 @@ from __future__ import annotations
 
 import math
 import os
-import sys
 from pathlib import Path
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT / "src"))
-
-from phase2_cash_filters.risk_sleeves import load_qqq_schd_divo_risk_sleeve
-
 PANEL_PATH = (
     ROOT
     / "data"
@@ -103,20 +100,12 @@ RAW_PANEL_PATH = (
     ROOT
     / "data"
     / "phase2"
-    / "rc_slow_tail_continuous_material_smooth_reentry_policy_v1"
+    / "source_state_panel"
     / "inputs"
-    / "phase2_rc_slow_tail_continuous_material_smooth_reentry_policy_v1_feature_panel.csv"
+    / "phase2_rc_state_panel.csv"
 )
-RAW_ARCHIVE_PANEL_PATH = (
-    ROOT
-    / "data"
-    / "phase2"
-    / "archive"
-    / "rc_slow_tail_continuous_material_smooth_reentry_policy_v1"
-    / "inputs"
-    / "phase2_rc_slow_tail_continuous_material_smooth_reentry_policy_v1_feature_panel.csv"
-)
-PHASE1_FEATURE_PANEL_PATH = ROOT / "data" / "phase1" / "smooth_score_policy_v1" / "inputs" / "smooth_score_policy_v1_feature_panel.csv"
+RAW_ARCHIVE_PANEL_PATH = RAW_PANEL_PATH
+GD_RETURN_PANEL_PATH = ROOT / "data" / "phase1" / "smooth_score_policy_v1" / "inputs" / "smooth_score_policy_v1_feature_panel.csv"
 VSHAPE_EVENTS = {
     "covid_2020": EVENTS["covid_2020"],
     "apr_2025": EVENTS["apr_2025"],
@@ -125,13 +114,6 @@ RECOVERY_EVENTS = {
     "covid_2020_recovery": ("2020-03-23", "2020-04-30"),
     "apr_2025_recovery": ("2025-04-08", "2025-04-30"),
 }
-
-
-def repo_path(path: Path) -> str:
-    try:
-        return path.resolve().relative_to(ROOT.resolve()).as_posix()
-    except ValueError:
-        return path.as_posix()
 
 
 def ensure_dirs() -> None:
@@ -165,14 +147,16 @@ def drawdown_series(returns: pd.Series) -> pd.Series:
 
 
 def prepare_independent_r_panel(panel: pd.DataFrame) -> pd.DataFrame:
-    """Use a static 50/50 G/D risky sleeve with G=QQQ and D=50/50 SCHD/DIVO."""
+    """Use a static 50/50 G/D risky sleeve and rebuild all R-dependent candidates."""
     out = panel.copy()
-    sleeve = load_qqq_schd_divo_risk_sleeve(ROOT)
-    return_cols = ("qqq_return", "schd_return", "divo_return", "g_return", "d_return", "r_return")
-    out = out.drop(columns=[c for c in return_cols if c in out.columns], errors="ignore")
-    out = out.merge(sleeve[["date", *return_cols]], on="date", how="left")
-    out["g_return"] = out["qqq_return"].astype(float)
-    out["d_return"] = 0.5 * out["schd_return"].astype(float) + 0.5 * out["divo_return"].astype(float)
+    gd_returns = pd.read_csv(
+        GD_RETURN_PANEL_PATH,
+        encoding="utf-8-sig",
+        parse_dates=["date"],
+        usecols=["date", "g_return", "d_return"],
+    )
+    out = out.drop(columns=[c for c in ("g_return", "d_return") if c in out.columns], errors="ignore")
+    out = out.merge(gd_returns, on="date", how="left")
     out["r_return"] = 0.5 * out["g_return"].astype(float) + 0.5 * out["d_return"].astype(float)
     out["rc_return"] = out["r_return"] - out["c_return_rf"].astype(float)
     out["r_drawdown"] = drawdown_series(out["r_return"])
@@ -822,9 +806,14 @@ def build_equity_curves(returns: pd.DataFrame, label_col: str, out_name: str) ->
         frame = pd.DataFrame({"date": group["date"], "label": label, "equity": wealth / wealth.iloc[0]})
         curves.append(frame)
         plt.plot(frame["date"], frame["equity"], label=str(label), linewidth=1.8)
-    plt.title(out_name.replace("_", " ").replace(".png", ""))
+    title_map = {
+        "phase2_rc_vshape_smooth_brake_material_policy_v1_main_equity_curves.png": "V-shape crash-brake filter: full-sample selected specification",
+        "phase2_rc_vshape_smooth_brake_material_policy_v1_oos_equity_curves.png": "V-shape crash-brake filter: expanding and rolling OOS validation",
+        "phase2_rc_vshape_smooth_brake_material_policy_v1_post2022_equity_curves.png": "V-shape crash-brake filter: post-2022 OOS validation",
+    }
+    plt.title(title_map.get(out_name, out_name.replace("_", " ").replace(".png", "")))
     plt.xlabel("Date")
-    plt.ylabel("Rebased equity")
+    plt.ylabel("Wealth, rebased to 1")
     plt.grid(True, alpha=0.25)
     plt.legend(fontsize=8)
     plt.tight_layout()
@@ -950,7 +939,7 @@ def write_report(
         f"- Total configs: `{len(config_grid)}`.",
         "- Base state variables use expanding z-score normalization.",
         "- The main grid selects score parameters (`alpha_vix`, `lambda_rate`, `lambda_credit`) and position-mapping parameters (`max_cash_tilt`, `tau_brake`, `cash_convexity`).",
-        "- No Phase 1 dynamic G/D weight or Phase 1 state variable is used in this rerun.",
+        "- No dynamic G/D allocation weight or style-allocation state variable is used in this rerun.",
         "- Selection score prioritizes MDD improvement, crash-window loss reduction, Calmar, CAGR guardrail, recovery participation, low turnover, and low cash usage.",
         "",
         "### 3.1 Top 10 configs",
@@ -1091,14 +1080,14 @@ def write_report(
             "",
             "## 11. Output files",
             "",
-            f"- Feature panel: `{repo_path(INPUT_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_feature_panel.csv')}`",
-            f"- Config grid: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_config_grid.csv')}`",
-            f"- Grid metrics: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_grid_metrics.csv')}`",
-            f"- Selected daily returns and weights: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_selected_daily_returns.csv')}`",
-            f"- Main comparison: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_selected_summary.csv')}`",
-            f"- Event diagnostics: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_event_diagnostics.csv')}`",
-            f"- OOS summary: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_oos_summary.csv')}`",
-            f"- Post-2022 summary: `{repo_path(TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_post2022_summary.csv')}`",
+            f"- Feature panel: `{INPUT_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_feature_panel.csv'}`",
+            f"- Config grid: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_config_grid.csv'}`",
+            f"- Grid metrics: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_grid_metrics.csv'}`",
+            f"- Selected daily returns and weights: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_selected_daily_returns.csv'}`",
+            f"- Main comparison: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_selected_summary.csv'}`",
+            f"- Event diagnostics: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_event_diagnostics.csv'}`",
+            f"- OOS summary: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_oos_summary.csv'}`",
+            f"- Post-2022 summary: `{TABLE_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_post2022_summary.csv'}`",
         ]
     )
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -1214,7 +1203,7 @@ def main() -> None:
     print(f"100% R CAGR: {risky_row['cagr']:.4%}")
     print(f"Selected MDD: {selected_row['max_drawdown']:.4%}")
     print(f"100% R MDD: {risky_row['max_drawdown']:.4%}")
-    print(f"Report: {repo_path(REPORT_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_report.md')}")
+    print(f"Report: {REPORT_DIR / 'phase2_rc_vshape_smooth_brake_material_policy_v1_report.md'}")
 
 
 def selected_summary_to_returns(returns: pd.DataFrame, display: dict[tuple[str, str], str]) -> pd.DataFrame:

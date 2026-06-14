@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the slow-tail R/C cash filter."""
+"""Run the direct slow-tail R/C cash filter."""
 
 from __future__ import annotations
 

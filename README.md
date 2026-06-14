@@ -1,53 +1,96 @@
 # G/D Cash Overlay Filters
 
-This repository packages an empirical method for a second-layer allocation problem:
+This repository packages the code for a modular cash-overlay study on a
+two-layer allocation problem:
 
 ```text
 R = 50% G + 50% D
-C = cash proxy with contemporaneous cash return
+C = interest-bearing cash
 Decision = allocate between R and C
 ```
 
-The code is organized so each defensive mode is independent, and a separate combination layer can aggregate mode outputs.  This keeps the architecture extensible: a new mode can be added without rewriting the existing slow-tail, V-shape, or max-cash combination logic.
+The risky sleeve is independent of any dynamic G/D allocator. In the current
+version, G and D returns are read from the supplied Phase 1 feature panel and
+combined as a static equal sleeve:
 
-## Repository Layout
+```text
+r_return = 0.5 * g_return + 0.5 * d_return
+```
+
+The repository is intentionally code-first. Paper artifacts, PDFs, and large
+generated result tables are excluded from the GitHub package.
+
+## Layout
 
 ```text
 src/phase2_cash_filters/
   modes/
-    slow_tail/       # slow 2022-style tail cash-compensation filter
+    slow_tail/       # slow compensation/tail cash filter
     vshape/          # fast V-shape crash-brake filter
   combined/
-    max_cash/        # takes the larger cash weight across modes
-
-data/
-  phase1/            # minimal G/D return input needed to rebuild equal-weight R
-  phase2/            # packaged empirical results and reproducibility outputs
+    max_cash/        # max-cash combination layer
 
 scripts/
   run_slow_tail.py
   run_vshape.py
   run_combined_max_cash.py
+
+docs/
+  ARCHITECTURE.md
+  DATA_SCHEMA.md
+  EXTENDING_MODES.md
 ```
 
-## Method Summary
+## Required Inputs
 
-The project tests cash filters for an independent equal-weight G/D risky sleeve, not a dynamic G/D allocation.  Both modes use expanding state construction and walk-forward parameter selection.
+Place the two input tables below before running the scripts:
 
-- **Slow-tail mode**: targets slow deterioration in R-C compensation, especially long low-compensation regimes like 2022.  It estimates historical forward R-C compensation using only realized past labels, then maps the estimate and its deterioration path into a continuous cash weight.  Cash activates only when the continuous target exceeds the economically material 30% threshold.  Entry into cash is immediate; re-entry into R is smoothed.
-- **V-shape mode**: targets fast crash-and-recovery episodes such as 2020 and 2025.  It uses continuous expanding z-score crash and re-entry components, maps the brake score into a continuous cash target, applies the same material 30% threshold, enters cash immediately, and restores R smoothly.
-- **Max-cash combination layer**: reads the selected daily weights from both modes and sets combined cash to the maximum cash weight on each common trading day.  It does not rescreen variables or reselect parameters.
+```text
+data/phase2/source_state_panel/inputs/phase2_rc_state_panel.csv
+data/phase1/smooth_score_policy_v1/inputs/smooth_score_policy_v1_feature_panel.csv
+```
+
+The first file contains the R-C state variables. The second file supplies
+`g_return` and `d_return`; the scripts build the independent risky sleeve from
+those two columns.
+
+## Methods
+
+The project has two independent cash filters and one fixed combination layer.
+
+- `slow_tail`: a direct slow-tail compensation brake. It uses continuous
+  expanding-standardized compensation, rate-headwind, risk-premium compression,
+  and rate-path stress components. The score is mapped into a continuous cash
+  target, with a material-cash activation threshold at 30%.
+- `vshape`: a fast crash-brake mode. It uses continuous VIX, rate, credit, and
+  drawdown/re-entry components to detect sudden risk shocks and release cash
+  as stress normalizes.
+- `combined/max_cash`: a no-fit aggregation layer. It takes the larger cash
+  weight requested by the two filters on each common trading day.
+
+Both filters use expanding state construction and walk-forward parameter
+selection. The selection score ranks configurations by CAGR improvement,
+drawdown improvement, Calmar, Sharpe, lower turnover, and lower average cash
+usage.
 
 ## Result Snapshot
 
-Packaged common-window comparison, net of the 10 bps one-way R/C turnover cost convention:
+Current selected-weight common-window results, net of a 10 bps one-way R/C
+turnover cost convention:
 
 | Method | Window | CAGR | Max drawdown | Avg cash | Max cash |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 100% R | 2017-07-19 to 2026-04-30 | 16.62% | -33.59% | 0.00% | 0.00% |
-| Slow-tail recomputed | 2017-07-19 to 2026-04-30 | 19.41% | -33.59% | 3.20% | 91.65% |
+| Slow-tail recomputed | 2017-07-19 to 2026-04-30 | 17.63% | -33.59% | 1.96% | 48.33% |
 | V-shape recomputed | 2017-07-19 to 2026-04-30 | 17.63% | -23.77% | 3.65% | 74.88% |
-| Combined max-cash | 2017-07-19 to 2026-04-30 | 20.45% | -16.77% | 6.85% | 91.65% |
+| Combined max-cash | 2017-07-19 to 2026-04-30 | 18.83% | -18.05% | 5.56% | 74.88% |
+
+Main walk-forward OOS combination:
+
+| Mode | Window | CAGR | Max drawdown | CAGR diff vs 100% R | MDD improvement |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Expanding | 2019-07-01 to 2026-04-30 | 19.35% | -22.05% | +1.76pp | +11.53pp |
+| Rolling | 2019-07-01 to 2026-04-30 | 18.50% | -22.05% | +0.90pp | +11.53pp |
 
 ## Reproduce
 
@@ -57,7 +100,7 @@ Create an environment and install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Run individual modes:
+Run the two independent modes:
 
 ```bash
 python scripts/run_slow_tail.py
@@ -70,21 +113,18 @@ Run the combination layer after both mode outputs exist:
 python scripts/run_combined_max_cash.py
 ```
 
-## Extending With A New Mode
-
-Add a new folder under `src/phase2_cash_filters/modes/<mode_name>/` that writes a selected daily output table with:
+Outputs are written under:
 
 ```text
-date
-r_return
-cash_return
-r_weight
-cash_weight
-net_return
+data/phase2/rc_direct_slow_tail_compensation_brake_etf_v1/
+data/phase2/rc_vshape_smooth_brake_material_policy_v1/
+data/phase2/rc_direct_slow_tail_vshape_combined_cash_max_etf_v1/
 ```
 
-Then add a combination adapter under `src/phase2_cash_filters/combined/` or extend `max_cash` to read the new mode.  The combined layer should stay separate from feature screening and mode-level parameter selection.
+Generated outputs are reproducible artifacts, not source files.
 
 ## Research Use
 
-This is empirical research code.  It is not investment advice, and results are sensitive to data definitions, transaction costs, parameter-selection windows, and sample period choices.
+This is empirical research code. It is not investment advice. Results depend on
+data definitions, transaction costs, walk-forward windows, state construction,
+and sample period choices.

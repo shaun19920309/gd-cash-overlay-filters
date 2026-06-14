@@ -1,13 +1,25 @@
 # Extending Modes
 
-To add a new defensive mode:
+To add a new cash-filter mode:
 
-1. Create `src/phase2_cash_filters/modes/<mode_name>/run.py`.
-2. Build state variables using only data available as of each date.
-3. Keep score construction continuous unless a threshold has a direct economic interpretation.
-4. Use walk-forward selection for score and position parameters.
-5. Write results to `data/phase2/<mode_name>/`.
-6. Add a small wrapper in `scripts/`.
-7. Add the mode to a combination engine only after the standalone R/C comparison is stable.
+1. Create a new folder under `src/phase2_cash_filters/modes/<mode_name>/`.
+2. Write a `run.py` that produces a selected daily table with:
 
-A mode should answer one clear economic question.  For example, `slow_tail` protects against prolonged low compensation, while `vshape` protects against fast crash-and-rebound episodes.
+```text
+date
+r_return
+c_return_rf
+r_weight
+c_weight or cash_weight
+net_return
+daily_turnover
+```
+
+3. Add a wrapper under `scripts/`.
+4. Extend `src/phase2_cash_filters/combined/max_cash/run.py` or add a new
+   combination layer.
+
+Mode-level scripts should own feature construction, score construction, and
+walk-forward parameter selection. Combination layers should stay thin and avoid
+introducing new fitted parameters unless the experiment explicitly tests model
+selection.
